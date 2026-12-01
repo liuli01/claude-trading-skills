@@ -91,3 +91,70 @@ def get_snapshot(refresh: bool = False) -> pd.DataFrame:
     if not df.empty:  # 全批次失败时不写缓存，避免空文件毒化全天
         df.to_csv(path, index=False, encoding="utf-8-sig")
     return df
+
+
+BAR_RENAME = {"日期": "date", "开盘": "open", "收盘": "close", "最高": "high",
+              "最低": "low", "成交量": "volume_lots", "成交额": "amount",
+              "振幅": "amplitude_pct", "涨跌幅": "change_pct", "换手率": "turnover_rate"}
+BAR_COLUMNS_EN = ["date", "open", "close", "high", "low", "volume_lots",
+                  "amount", "amplitude_pct", "change_pct", "turnover_rate"]
+
+
+def _fetch_bars(code: str, start_date: str, end_date: str) -> pd.DataFrame:
+    """拉单票前复权日线，指数退避重试 3 次；失败抛最后一次异常。"""
+    try:
+        import akshare as ak
+    except ImportError:
+        print("错误: 缺少依赖 akshare。安装: pip install akshare", file=sys.stderr)
+        sys.exit(2)
+    for attempt in range(3):
+        try:
+            df = ak.stock_zh_a_hist(symbol=code, period="daily",
+                                    start_date=start_date, end_date=end_date, adjust="qfq")
+            break
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(2**attempt)
+    df = df.rename(columns=BAR_RENAME)
+    df["date"] = pd.to_datetime(df["date"])
+    return df[BAR_COLUMNS_EN]
+
+
+def _today() -> str:
+    return datetime.now().strftime("%Y%m%d")
+
+
+def get_daily_bars(code: str, days: int = 300) -> pd.DataFrame:
+    BARS_DIR.mkdir(parents=True, exist_ok=True)
+    path = BARS_DIR / f"{code}.csv"
+    today = _today()
+    try:
+        if path.exists():
+            cached = pd.read_csv(path, parse_dates=["date"])
+            last = cached["date"].max()
+            start = (last + pd.Timedelta(days=1)).strftime("%Y%m%d")
+            if start <= today:
+                new = _fetch_bars(code, start, today)
+                cached = (pd.concat([cached, new]).drop_duplicates("date")
+                          .sort_values("date").tail(days))
+                cached.to_csv(path, index=False)
+            return cached.tail(days).reset_index(drop=True)
+        df = _fetch_bars(code, "19900101", today).tail(days)
+        df.to_csv(path, index=False)
+        return df.reset_index(drop=True)
+    except Exception as exc:
+        print(f"警告: {code} 日线获取失败（{exc}），跳过", file=sys.stderr)
+        return pd.DataFrame(columns=BAR_COLUMNS_EN)
+
+
+def update_bars_cache(codes: list[str], days: int = 300, pause: float = 0.3) -> dict:
+    ok, failed = 0, []
+    for code in codes:
+        df = get_daily_bars(code, days)
+        if df.empty:
+            failed.append(code)
+        else:
+            ok += 1
+        time.sleep(pause)
+    return {"ok": ok, "failed": failed}

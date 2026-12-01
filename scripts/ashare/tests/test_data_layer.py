@@ -92,3 +92,51 @@ def test_empty_snapshot_not_cached(tmp_path, monkeypatch):
     df2 = dl.get_snapshot()  # (b) 同日再次调用重新抓取，拿到数据
     assert len(calls) == 2
     assert df2.iloc[0]["price"] == 1465.0
+
+
+def _akshare_fixture(start: str = "2026-11-27") -> pd.DataFrame:
+    return pd.DataFrame({
+        "日期": pd.to_datetime([start, "2026-11-30", "2026-12-01"]),
+        "开盘": [100.0, 101.0, 102.0], "收盘": [101.0, 102.0, 103.0],
+        "最高": [101.5, 102.5, 103.5], "最低": [99.5, 100.5, 101.5],
+        "成交量": [1000, 1100, 900], "成交额": [1e5, 1.1e5, 0.9e5],
+        "振幅": [2.0, 2.0, 2.0], "涨跌幅": [1.0, 0.99, 0.98],
+        "涨跌额": [1.0, 1.0, 1.0], "换手率": [0.5, 0.5, 0.5],
+    })
+
+
+def test_daily_bars_incremental(tmp_path, monkeypatch):
+    bars_dir = tmp_path / "bars"
+    bars_dir.mkdir()
+    monkeypatch.setattr(dl, "BARS_DIR", bars_dir)
+    existing = _akshare_fixture().rename(columns=dl.BAR_RENAME)[dl.BAR_COLUMNS_EN]
+    existing.tail(1).to_csv(bars_dir / "600519.csv", index=False)  # 缓存里已有 12-01
+    fetched = []
+
+    class FakeAk:
+        @staticmethod
+        def stock_zh_a_hist(symbol, period, start_date, end_date, adjust):
+            fetched.append(start_date)
+            return _akshare_fixture()
+
+    monkeypatch.setitem(sys.modules, "akshare", FakeAk)
+    monkeypatch.setattr(dl, "_today", lambda: "20261205")  # 冻结“今天”
+    df = dl.get_daily_bars("600519")
+    assert list(df.columns) == dl.BAR_COLUMNS_EN
+    assert df.iloc[-1]["close"] == 103.0
+    # 缓存最新日期是 2026-12-01，增量请求应从 2026-12-02 开始
+    assert fetched == ["20261202"]
+
+
+def test_daily_bars_failure_returns_empty(tmp_path, monkeypatch):
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+
+    class BrokenAk:
+        @staticmethod
+        def stock_zh_a_hist(**kwargs):
+            raise ConnectionError("boom")
+
+    monkeypatch.setitem(sys.modules, "akshare", BrokenAk)
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    df = dl.get_daily_bars("999999")
+    assert df.empty
