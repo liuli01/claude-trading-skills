@@ -116,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-float-mv-yi", type=float, default=20.0)
     parser.add_argument("--max-candidates", type=int, default=400, help="Stage 2 候选上限")
     parser.add_argument("--codes", nargs="*", help="调试用：只跑指定代码（如 600519 002194）")
+    parser.add_argument("--bar-source", choices=["auto", "em", "tx"], default="auto",
+                        help="日线数据源：auto=东财失败自动切腾讯（默认），em=仅东财，tx=仅腾讯")
     parser.add_argument("--output-dir", default="reports")
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
@@ -138,12 +140,12 @@ def main(argv: list[str] | None = None) -> int:
             min_float_mv_yi=args.min_float_mv_yi).head(args.max_candidates)
     codes = list(candidates["code"])
     print(f"Stage 1 完成: {len(codes)} 只进入 Stage 2，开始拉取日线...")
-    result = dl.update_bars_cache(codes)
+    result = dl.update_bars_cache(codes, source=args.bar_source)
     print(f"日线更新: 成功 {result['ok']}，失败 {len(result['failed'])}")
 
     picks = []
     for _, row in candidates.iterrows():
-        bars = dl.get_daily_bars(row["code"])
+        bars = dl.get_daily_bars(row["code"], source=args.bar_source)
         trend = trend_template(bars)
         if not trend["pass"]:
             continue

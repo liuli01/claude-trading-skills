@@ -100,13 +100,8 @@ BAR_COLUMNS_EN = ["date", "open", "close", "high", "low", "volume_lots",
                   "amount", "amplitude_pct", "change_pct", "turnover_rate"]
 
 
-def _fetch_bars(code: str, start_date: str, end_date: str) -> pd.DataFrame:
-    """拉单票前复权日线，指数退避重试 3 次；失败抛最后一次异常。"""
-    try:
-        import akshare as ak
-    except ImportError:
-        print("错误: 缺少依赖 akshare。安装: pip install akshare", file=sys.stderr)
-        sys.exit(2)
+def _fetch_bars_em(ak, code: str, start_date: str, end_date: str) -> pd.DataFrame:
+    """东财源：指数退避重试 3 次；失败抛最后一次异常。"""
     for attempt in range(3):
         try:
             df = ak.stock_zh_a_hist(symbol=code, period="daily",
@@ -121,11 +116,55 @@ def _fetch_bars(code: str, start_date: str, end_date: str) -> pd.DataFrame:
     return df[BAR_COLUMNS_EN]
 
 
+def _fetch_bars_tx(ak, code: str, start_date: str, end_date: str) -> pd.DataFrame:
+    """腾讯源：指数退避重试 3 次；失败抛最后一次异常。
+
+    腾讯返回 amount 实为成交量（手）→ volume_lots；成交额/振幅/涨跌幅/换手率补 NaN。
+    """
+    symbol = symbol_of(code)
+    for attempt in range(3):
+        try:
+            df = ak.stock_zh_a_hist_tx(symbol=symbol, start_date=start_date,
+                                       end_date=end_date, adjust="qfq")
+            break
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(2**attempt)
+    df = df.rename(columns={"amount": "volume_lots"})
+    df["date"] = pd.to_datetime(df["date"])
+    for col in BAR_COLUMNS_EN:  # 东财有而腾讯缺的列补 NaN，保证输出列恒定
+        if col not in df.columns:
+            df[col] = float("nan")
+    return df[BAR_COLUMNS_EN]
+
+
+def _fetch_bars(code: str, start_date: str, end_date: str,
+                source: str = "auto") -> pd.DataFrame:
+    """拉单票前复权日线。source: em=东财 / tx=腾讯 / auto=东财失败自动切腾讯。"""
+    try:
+        import akshare as ak
+    except ImportError:
+        print("错误: 缺少依赖 akshare。安装: pip install akshare", file=sys.stderr)
+        sys.exit(2)
+    if source == "em":
+        return _fetch_bars_em(ak, code, start_date, end_date)
+    if source == "tx":
+        return _fetch_bars_tx(ak, code, start_date, end_date)
+    if source != "auto":
+        raise ValueError(f"未知数据源: {source!r}（可选 auto/em/tx）")
+    try:
+        return _fetch_bars_em(ak, code, start_date, end_date)
+    except Exception as em_exc:
+        print(f"警告: {code} 东财日线失败（{em_exc}），切换腾讯源", file=sys.stderr)
+        return _fetch_bars_tx(ak, code, start_date, end_date)
+
+
 def _today() -> str:
     return datetime.now().strftime("%Y%m%d")
 
 
-def get_daily_bars(code: str, days: int = 300) -> pd.DataFrame:
+def get_daily_bars(code: str, days: int = 300, source: str = "auto") -> pd.DataFrame:
     BARS_DIR.mkdir(parents=True, exist_ok=True)
     path = BARS_DIR / f"{code}.csv"
     today = _today()
@@ -135,12 +174,12 @@ def get_daily_bars(code: str, days: int = 300) -> pd.DataFrame:
             last = cached["date"].max()
             start = (last + pd.Timedelta(days=1)).strftime("%Y%m%d")
             if start <= today:
-                new = _fetch_bars(code, start, today)
+                new = _fetch_bars(code, start, today, source=source)
                 cached = (pd.concat([cached, new]).drop_duplicates("date")
                           .sort_values("date").tail(days))
                 cached.to_csv(path, index=False)
             return cached.tail(days).reset_index(drop=True)
-        df = _fetch_bars(code, "19900101", today).sort_values("date").tail(days)
+        df = _fetch_bars(code, "19900101", today, source=source).sort_values("date").tail(days)
         if not df.empty:  # 空不写缓存，停牌/新股/无效代码下次运行可自愈
             df.to_csv(path, index=False)
         return df.reset_index(drop=True)
@@ -149,10 +188,11 @@ def get_daily_bars(code: str, days: int = 300) -> pd.DataFrame:
         return pd.DataFrame(columns=BAR_COLUMNS_EN)
 
 
-def update_bars_cache(codes: list[str], days: int = 300, pause: float = 0.3) -> dict:
+def update_bars_cache(codes: list[str], days: int = 300, pause: float = 0.3,
+                      source: str = "auto") -> dict:
     ok, failed = 0, []
     for code in codes:
-        df = get_daily_bars(code, days)
+        df = get_daily_bars(code, days, source=source)
         if df.empty:
             failed.append(code)
         else:

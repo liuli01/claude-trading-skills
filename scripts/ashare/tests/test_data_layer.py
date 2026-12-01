@@ -163,3 +163,56 @@ def test_daily_bars_empty_first_fetch_not_cached(tmp_path, monkeypatch):
     df2 = dl.get_daily_bars("600519")  # (c) 下次调用（数据恢复）自愈拿到数据
     assert not df2.empty
     assert df2.iloc[-1]["close"] == 103.0
+
+
+def test_bars_tencent_fallback(tmp_path, monkeypatch):
+    """东财失败时自动切换腾讯源，列名归一化，amount 映射为 volume_lots。"""
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+    tx_df = pd.DataFrame({
+        "date": pd.to_datetime(["2026-11-30", "2026-12-01"]),
+        "open": [100.0, 101.0], "close": [101.0, 102.0],
+        "high": [101.5, 102.5], "low": [99.5, 100.5],
+        "amount": [47754.0, 39808.0],
+    })
+
+    class MixedAk:
+        @staticmethod
+        def stock_zh_a_hist(**kwargs):
+            raise ConnectionError("eastmoney down")
+
+        @staticmethod
+        def stock_zh_a_hist_tx(symbol, start_date, end_date, adjust):
+            return tx_df
+
+    monkeypatch.setitem(sys.modules, "akshare", MixedAk)
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    df = dl.get_daily_bars("600519")
+    assert not df.empty
+    assert list(df.columns) == dl.BAR_COLUMNS_EN
+    assert df.iloc[-1]["volume_lots"] == 39808.0
+    assert pd.isna(df.iloc[-1]["turnover_rate"])
+
+
+def test_bars_source_tx_skips_eastmoney(tmp_path, monkeypatch):
+    """source='tx' 时不得调用东财接口。"""
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+    tx_df = pd.DataFrame({
+        "date": pd.to_datetime(["2026-12-01"]),
+        "open": [101.0], "close": [102.0], "high": [102.5], "low": [100.5],
+        "amount": [39808.0],
+    })
+
+    class TxOnlyAk:
+        @staticmethod
+        def stock_zh_a_hist(**kwargs):
+            raise AssertionError("不应调用东财")
+
+        @staticmethod
+        def stock_zh_a_hist_tx(symbol, start_date, end_date, adjust):
+            assert symbol == "sh600519"
+            return tx_df
+
+    monkeypatch.setitem(sys.modules, "akshare", TxOnlyAk)
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    df = dl.get_daily_bars("600519", source="tx")
+    assert len(df) == 1
