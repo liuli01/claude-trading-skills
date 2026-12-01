@@ -38,11 +38,14 @@ reports/                 # 输出（ashare_momentum_YYYYMMDD.md / .json）
 
 依赖 akshare（用户机器已装 1.18.64）+ pandas（3.0.3）。缓存用 CSV，零新增依赖。
 
-| 函数 | akshare 接口 | 说明 |
-|------|-------------|------|
-| `get_snapshot(refresh=False)` | `stock_zh_a_spot_em()` | 全市场快照，一次请求约 5400 只；默认读当日缓存 |
-| `get_daily_bars(symbol, days=300)` | `stock_zh_a_hist(adjust="qfq")` | 前复权日线；读本地 CSV，只增量拉取缓存最后日期之后的数据 |
-| `update_cache(symbols)` | 上述接口 | 批量更新；每次请求间隔 ≥0.3s，失败指数退避重试 3 次（防东财限流） |
+| 函数 | 数据源 | 说明 |
+|------|--------|------|
+| `get_universe(refresh=False)` | akshare `stock_info_a_code_name()` | A 股名录（约 5581 只），过滤只保留沪深 A 股（000/001/002/003/300/301/600/601/603/605/688 开头），排除北交所/B 股 |
+| `get_snapshot(refresh=False)` | 腾讯 `qt.gtimg.cn` 批量行情（复用 `scripts/a_share_quote.py` 的解析器） | 全市场快照，每批 80 只约 68 批、间隔 0.15s，总计约 1 分钟；默认读当日缓存 |
+| `get_daily_bars(symbol, days=300)` | akshare `stock_zh_a_hist(adjust="qfq")` | 前复权日线；读本地 CSV，只增量拉取缓存最后日期之后的数据 |
+| `update_bars_cache(symbols)` | 上述接口 | 批量更新；每次请求间隔 ≥0.3s，失败指数退避重试 3 次（防限流） |
+
+> **设计验证时的事实修正（2026-12-01）：** 东财全市场快照接口（`stock_zh_a_spot_em`，push2 域名）在用户网络环境下持续 ConnectionError，而腾讯批量行情接口实测稳定，故快照源由东财改为腾讯；东财仅保留单票日线接口（已验证可用）。
 
 约定：
 
@@ -54,9 +57,9 @@ reports/                 # 输出（ashare_momentum_YYYYMMDD.md / .json）
 
 ### Stage 1：粗筛（纯快照，约 10 秒）
 
-从全市场快照过滤：
+从全市场快照过滤（北交所/B 股已在名录阶段排除）：
 
-- 排除：ST/*ST（名称含 "ST"）、停牌（最新价或成交量为空/为 0）、北交所（代码 4/8/920 开头）
+- 排除：ST/*ST（名称含 "ST"）、停牌（最新价为空或成交量为 0）
 - 保留：价格 3–300 元、流通市值 ≥ 20 亿、当日换手率 ≥ 0.5%
 
 预期从约 5400 只筛到几百只进入 Stage 2。
@@ -69,7 +72,7 @@ reports/                 # 输出（ashare_momentum_YYYYMMDD.md / .json）
 
 - 收盘价 > MA50 > MA150，且 MA200 向上（今日 MA200 > 20 日前 MA200）
 - 现价距 52 周高点 ≤ 25%，且高于 52 周低点 ≥ 30%
-- 至少 120 个交易日数据（自动排除次新股）
+- 至少 240 个交易日数据（MA200 斜率判断所需；同时自动排除次新股）
 
 **波动收缩（VCP 核心）：**
 
@@ -122,7 +125,7 @@ python scripts/ashare/screen_momentum.py --min-turnover-rate 1.0 --min-float-mv-
 
 ## 预期运行时间
 
-- Stage 1：约 10 秒
+- Stage 1：首次构建当日快照约 1 分钟（同日重复运行读缓存，秒级）
 - Stage 2：候选约几百只，带缓存约 2–3 分钟
 
 ## 后续阶段（不在本设计范围内，仅记录方向）
