@@ -55,3 +55,38 @@ def get_universe(refresh: bool = False) -> pd.DataFrame:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(UNIVERSE_FILE, index=False, encoding="utf-8-sig")
     return df
+
+
+def _fetch_snapshot(symbols: list[str], batch: int = 80, pause: float = 0.15,
+                    timeout: float = 10.0) -> pd.DataFrame:
+    """腾讯批量行情全市场快照。批间 sleep 防限流，单批失败重试 3 次后跳过。"""
+    quotes: list[dict] = []
+    for i in range(0, len(symbols), batch):
+        part = symbols[i : i + batch]
+        url = tq.TENCENT_QUOTE_URL.format(symbols=",".join(part))
+        for attempt in range(3):
+            try:
+                text = tq.http_get(url, timeout).decode("gbk", errors="replace")
+                q, errors = tq.parse_tencent_response(text)
+                quotes.extend(q)
+                for e in errors:
+                    print(f"警告: {e}", file=sys.stderr)
+                break
+            except OSError as exc:
+                if attempt == 2:
+                    print(f"警告: 批次 {part[0]}..{part[-1]} 跳过（{exc}）", file=sys.stderr)
+                else:
+                    time.sleep(2**attempt)
+        time.sleep(pause)
+    return pd.DataFrame(quotes)
+
+
+def get_snapshot(refresh: bool = False) -> pd.DataFrame:
+    SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+    path = SNAPSHOT_DIR / f"snapshot_{datetime.now():%Y%m%d}.csv"
+    if not refresh and path.exists():
+        return pd.read_csv(path, dtype={"code": str})
+    universe = get_universe()
+    df = _fetch_snapshot(list(universe["symbol"]))
+    df.to_csv(path, index=False, encoding="utf-8-sig")
+    return df

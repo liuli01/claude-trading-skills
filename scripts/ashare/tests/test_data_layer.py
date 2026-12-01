@@ -37,3 +37,35 @@ def test_universe_caching(tmp_path, monkeypatch):
     df2 = dl.get_universe()
     assert list(df2["code"]) == ["600519", "000001"]
     assert list(df2["symbol"]) == ["sh600519", "sz000001"]
+
+
+def test_snapshot_uses_daily_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(dl, "SNAPSHOT_DIR", tmp_path)
+    fixture = pd.DataFrame([{"symbol": "sh600519", "code": "600519", "name": "贵州茅台",
+                             "price": 1465.0, "turnover_rate": 0.1, "float_mv_yi": 18313.7,
+                             "volume_lots": 12950, "is_index": False}])
+    calls = []
+    monkeypatch.setattr(dl, "_fetch_snapshot", lambda symbols: calls.append(symbols) or fixture)
+    monkeypatch.setattr(dl, "get_universe", lambda refresh=False: pd.DataFrame(
+        {"code": ["600519"], "name": ["贵州茅台"], "symbol": ["sh600519"]}))
+    df1 = dl.get_snapshot(refresh=True)
+    assert len(calls) == 1
+    df2 = dl.get_snapshot()  # 同日第二次必须读缓存
+    assert len(calls) == 1
+    assert df2.iloc[0]["price"] == 1465.0
+
+
+def test_fetch_snapshot_batches_and_parses(monkeypatch):
+    line = ('v_sh600519="1~贵州茅台~600519~1463.41~1465.50~1464.33~11827~5653~6173~'
+            '1463.47~2~1463.44~1~1463.42~1~1463.39~1~1463.27~1~1464.83~4~1464.96~1~'
+            '1465.00~5~1465.19~4~1465.34~4~~20261201102851~-2.09~-0.14~1471.10~1450.10~'
+            '1463.41/11827/1727510455~11827~172751~0.09~22.27~~1471.10~1450.10~1.43~'
+            '18293.82~18293.82~6.75~1612.05~1318.95~1.15~-12~1460.67~21.28~22.22~~'
+            '~-0.06~172751.0455~0.0000~0~   A~GP-A~8.47~0.23~3.55~30.29~26.74~1539.98~'
+            '1151.01~0.39~-1.12~12.61~1250081601~1250081601~-50.00~6.90~1250081601~'
+            '~~4.83~0.00~~CNY~0~___D__F__N~1463.08~5~";')
+    monkeypatch.setattr(dl.tq, "http_get", lambda url, timeout: line.encode("gbk"))
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    df = dl._fetch_snapshot(["sh600519"], batch=80)
+    assert df.iloc[0]["name"] == "贵州茅台"
+    assert df.iloc[0]["price"] == pytest.approx(1463.41)
