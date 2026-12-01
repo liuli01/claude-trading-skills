@@ -113,6 +113,17 @@ def test_grade_rules():
     assert sm.grade(t, {"contracting": False, "volume_drying": False}, {"near_pivot": False}) is None
 
 
+def test_select_stage2_sorts_by_turnover_rate():
+    df = pd.DataFrame({
+        "code": ["600001", "000001", "300001", "688001"],
+        "name": ["a", "b", "c", "d"],
+        "turnover_rate": [0.5, 9.0, 3.0, 1.0],
+    })
+    selected, total = sm.select_stage2(df, 2)
+    assert total == 4
+    assert list(selected["code"]) == ["000001", "300001"]  # 换手率最高的两只
+
+
 def test_write_report(tmp_path):
     candidates = [{
         "code": "600519", "name": "贵州茅台", "price": 1465.0, "change_pct": 0.35,

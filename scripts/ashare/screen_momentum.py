@@ -26,6 +26,17 @@ def coarse_filter(snapshot: pd.DataFrame, min_price: float = 3.0, max_price: flo
     return snapshot[mask].reset_index(drop=True)
 
 
+def select_stage2(candidates: pd.DataFrame, max_candidates: int) -> tuple[pd.DataFrame, int]:
+    """按换手率降序截断候选，返回 (选中df, 截断前总数)。
+
+    截断偏向流动性最好的候选（turnover_rate 降序），
+    避免按代码顺序截断造成的板块系统性偏置。
+    """
+    total = len(candidates)
+    df = candidates.sort_values("turnover_rate", ascending=False, na_position="last")
+    return df.head(max_candidates).reset_index(drop=True), total
+
+
 MIN_BARS = 240
 
 
@@ -137,14 +148,20 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         candidates = coarse_filter(
             snapshot, min_turnover_rate=args.min_turnover_rate,
-            min_float_mv_yi=args.min_float_mv_yi).head(args.max_candidates)
+            min_float_mv_yi=args.min_float_mv_yi)
+        candidates, total = select_stage2(candidates, args.max_candidates)
+        print(f"Stage 1 完成: 粗筛 {total} 只，按换手率取前 {len(candidates)} 只进入 Stage 2...")
     codes = list(candidates["code"])
-    print(f"Stage 1 完成: {len(codes)} 只进入 Stage 2，开始拉取日线...")
+    if args.codes:
+        print(f"Stage 1 完成: {len(codes)} 只进入 Stage 2，开始拉取日线...")
     result = dl.update_bars_cache(codes, source=args.bar_source)
     print(f"日线更新: 成功 {result['ok']}，失败 {len(result['failed'])}")
 
     picks = []
+    failed_codes = set(result["failed"])
     for _, row in candidates.iterrows():
+        if row["code"] in failed_codes:
+            continue
         bars = dl.get_daily_bars(row["code"], source=args.bar_source)
         trend = trend_template(bars)
         if not trend["pass"]:
