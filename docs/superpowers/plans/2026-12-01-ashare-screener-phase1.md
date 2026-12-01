@@ -306,6 +306,7 @@ def test_daily_bars_incremental(tmp_path, monkeypatch):
             return _akshare_fixture()
 
     monkeypatch.setitem(sys.modules, "akshare", FakeAk)
+    monkeypatch.setattr(dl, "_today", lambda: "20261205")  # 冻结“今天”
     df = dl.get_daily_bars("600519")
     assert list(df.columns) == dl.BAR_COLUMNS_EN
     assert df.iloc[-1]["close"] == 103.0
@@ -363,10 +364,14 @@ def _fetch_bars(code: str, start_date: str, end_date: str) -> pd.DataFrame:
     return df[BAR_COLUMNS_EN]
 
 
+def _today() -> str:
+    return datetime.now().strftime("%Y%m%d")
+
+
 def get_daily_bars(code: str, days: int = 300) -> pd.DataFrame:
     BARS_DIR.mkdir(parents=True, exist_ok=True)
     path = BARS_DIR / f"{code}.csv"
-    today = datetime.now().strftime("%Y%m%d")
+    today = _today()
     try:
         if path.exists():
             cached = pd.read_csv(path, parse_dates=["date"])
@@ -728,6 +733,10 @@ from pathlib import Path
 import data_layer as dl
 
 
+def _fmt(v, spec: str = ".2f") -> str:
+    return format(v, spec) if v is not None else "-"
+
+
 def write_report(candidates: list[dict], output_dir: Path, date_str: str):
     md_path = output_dir / f"ashare_momentum_{date_str}.md"
     json_path = output_dir / f"ashare_momentum_{date_str}.json"
@@ -742,7 +751,8 @@ def write_report(candidates: list[dict], output_dir: Path, date_str: str):
     ]
     for c in candidates:
         ratio = f"{c['range_5d']:.1f}/{c['range_20d']:.1f}"
-        lines.append(f"| {c['code']} | {c['name']} | {c['price']:.2f} | {c['change_pct']:+.2f} "
+        lines.append(f"| {c['code']} | {c['name']} | {_fmt(c.get('price'))} "
+                     f"| {_fmt(c.get('change_pct'), '+.2f')} "
                      f"| {ratio} | {c['pivot']:.2f} | {c['distance_to_pivot_pct']:.1f} | {c['grade']} |")
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     payload = {"date": date_str, "count": len(candidates), "candidates": candidates}
