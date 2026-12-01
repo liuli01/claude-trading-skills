@@ -140,3 +140,26 @@ def test_daily_bars_failure_returns_empty(tmp_path, monkeypatch):
     monkeypatch.setattr(dl.time, "sleep", lambda s: None)
     df = dl.get_daily_bars("999999")
     assert df.empty
+
+
+def test_daily_bars_empty_first_fetch_not_cached(tmp_path, monkeypatch):
+    # 首拉返回空 DataFrame（停牌/新股/无效代码）：不写仅表头缓存，下次运行可自愈
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+    monkeypatch.setattr(dl, "_today", lambda: "20261205")
+    calls = []
+
+    class FlakyAk:
+        @staticmethod
+        def stock_zh_a_hist(symbol, period, start_date, end_date, adjust):
+            calls.append(1)
+            if len(calls) == 1:
+                return _akshare_fixture().head(0)  # 空 DataFrame，列结构正常
+            return _akshare_fixture()
+
+    monkeypatch.setitem(sys.modules, "akshare", FlakyAk)
+    df1 = dl.get_daily_bars("600519")
+    assert df1.empty  # (b) 返回空 DataFrame
+    assert not (tmp_path / "600519.csv").exists()  # (a) 不创建仅表头缓存文件
+    df2 = dl.get_daily_bars("600519")  # (c) 下次调用（数据恢复）自愈拿到数据
+    assert not df2.empty
+    assert df2.iloc[-1]["close"] == 103.0

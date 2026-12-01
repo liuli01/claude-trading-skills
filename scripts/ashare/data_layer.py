@@ -140,8 +140,9 @@ def get_daily_bars(code: str, days: int = 300) -> pd.DataFrame:
                           .sort_values("date").tail(days))
                 cached.to_csv(path, index=False)
             return cached.tail(days).reset_index(drop=True)
-        df = _fetch_bars(code, "19900101", today).tail(days)
-        df.to_csv(path, index=False)
+        df = _fetch_bars(code, "19900101", today).sort_values("date").tail(days)
+        if not df.empty:  # 空不写缓存，停牌/新股/无效代码下次运行可自愈
+            df.to_csv(path, index=False)
         return df.reset_index(drop=True)
     except Exception as exc:
         print(f"警告: {code} 日线获取失败（{exc}），跳过", file=sys.stderr)
