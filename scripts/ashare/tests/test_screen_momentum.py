@@ -111,3 +111,19 @@ def test_grade_rules():
     two_true = {"contracting": True, "volume_drying": True}
     assert sm.grade(t, two_true, {"near_pivot": False}) == "B"
     assert sm.grade(t, {"contracting": False, "volume_drying": False}, {"near_pivot": False}) is None
+
+
+def test_write_report(tmp_path):
+    candidates = [{
+        "code": "600519", "name": "贵州茅台", "price": 1465.0, "change_pct": 0.35,
+        "grade": "A", "pivot": 1480.0, "distance_to_pivot_pct": 1.01,
+        "range_5d": 1.2, "range_10d": 3.4, "range_20d": 6.8,
+        "trend": {"above_ma50_ma150": True}, "contracting": True, "volume_drying": True,
+    }]
+    md_path, json_path = sm.write_report(candidates, tmp_path, date_str="20261201")
+    assert md_path.name == "ashare_momentum_20261201.md"
+    import json
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    assert data["count"] == 1 and data["candidates"][0]["grade"] == "A"
+    text = md_path.read_text(encoding="utf-8")
+    assert "贵州茅台" in text and "A" in text
