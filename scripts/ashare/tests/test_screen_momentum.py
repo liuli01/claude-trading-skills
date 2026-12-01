@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -31,3 +32,34 @@ def test_coarse_filter():
     kept = set(result["code"])
     expected = set(df[df["keep"]]["code"])
     assert kept == expected
+
+
+def make_bars(closes, spread=0.01, vol=1000) -> pd.DataFrame:
+    """合成 bars：high/low 围绕 close ±spread，用于离线测试。"""
+    closes = np.asarray(closes, dtype=float)
+    return pd.DataFrame({
+        "date": pd.date_range("2025-01-01", periods=len(closes), freq="B"),
+        "open": closes, "close": closes,
+        "high": closes * (1 + spread), "low": closes * (1 - spread),
+        "volume_lots": np.full(len(closes), vol), "amount": closes * vol,
+        "amplitude_pct": spread * 200, "change_pct": 0.0, "turnover_rate": 1.0,
+    })
+
+
+def test_trend_template_pass_on_uptrend():
+    # 250 根稳定上升 K 线：趋势模板应全部通过
+    closes = np.linspace(100, 180, 250)
+    result = sm.trend_template(make_bars(closes))
+    assert result["pass"] is True
+
+
+def test_trend_template_fail_on_downtrend():
+    closes = np.linspace(180, 100, 250)
+    result = sm.trend_template(make_bars(closes))
+    assert result["pass"] is False
+    assert result["above_ma50_ma150"] is False
+
+
+def test_trend_template_fail_on_insufficient_bars():
+    result = sm.trend_template(make_bars(np.linspace(100, 150, 120)))
+    assert result["pass"] is False
