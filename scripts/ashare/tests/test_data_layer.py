@@ -69,3 +69,26 @@ def test_fetch_snapshot_batches_and_parses(monkeypatch):
     df = dl._fetch_snapshot(["sh600519"], batch=80)
     assert df.iloc[0]["name"] == "贵州茅台"
     assert df.iloc[0]["price"] == pytest.approx(1463.41)
+
+
+def test_empty_snapshot_not_cached(tmp_path, monkeypatch):
+    # 全批次失败（全网故障）时不写空缓存文件，同日后续调用必须重新抓取
+    monkeypatch.setattr(dl, "SNAPSHOT_DIR", tmp_path)
+    monkeypatch.setattr(dl, "get_universe", lambda refresh=False: pd.DataFrame(
+        {"code": ["600519"], "name": ["贵州茅台"], "symbol": ["sh600519"]}))
+    fixture = pd.DataFrame([{"symbol": "sh600519", "code": "600519", "name": "贵州茅台",
+                             "price": 1465.0}])
+    results = [pd.DataFrame(), fixture]  # 第一次空，第二次恢复
+    calls = []
+
+    def fake_fetch(symbols):
+        calls.append(symbols)
+        return results[len(calls) - 1]
+
+    monkeypatch.setattr(dl, "_fetch_snapshot", fake_fetch)
+    df1 = dl.get_snapshot(refresh=True)
+    assert df1.empty
+    assert list(tmp_path.glob("snapshot_*.csv")) == []  # (a) 不创建缓存文件
+    df2 = dl.get_snapshot()  # (b) 同日再次调用重新抓取，拿到数据
+    assert len(calls) == 2
+    assert df2.iloc[0]["price"] == 1465.0

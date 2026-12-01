@@ -88,5 +88,6 @@ def get_snapshot(refresh: bool = False) -> pd.DataFrame:
         return pd.read_csv(path, dtype={"code": str})
     universe = get_universe()
     df = _fetch_snapshot(list(universe["symbol"]))
-    df.to_csv(path, index=False, encoding="utf-8-sig")
+    if not df.empty:  # 全批次失败时不写缓存，避免空文件毒化全天
+        df.to_csv(path, index=False, encoding="utf-8-sig")
     return df
