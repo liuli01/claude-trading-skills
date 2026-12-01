@@ -179,7 +179,9 @@ def get_daily_bars(code: str, days: int = 300, source: str = "auto") -> pd.DataF
                           .sort_values("date").tail(days))
                 cached.to_csv(path, index=False)
             return cached.tail(days).reset_index(drop=True)
-        df = _fetch_bars(code, "19900101", today, source=source).sort_values("date").tail(days)
+        # 首拉只取约 550 个自然日（约 380 个交易日），足够 tail(300) 窗口
+        start = (pd.Timestamp.now() - pd.Timedelta(days=550)).strftime("%Y%m%d")
+        df = _fetch_bars(code, start, today, source=source).sort_values("date").tail(days)
         if not df.empty:  # 空不写缓存，停牌/新股/无效代码下次运行可自愈
             df.to_csv(path, index=False)
         return df.reset_index(drop=True)

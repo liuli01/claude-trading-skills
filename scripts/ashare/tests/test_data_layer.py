@@ -193,6 +193,24 @@ def test_bars_tencent_fallback(tmp_path, monkeypatch):
     assert pd.isna(df.iloc[-1]["turnover_rate"])
 
 
+def test_first_fetch_uses_bounded_start_date(tmp_path, monkeypatch):
+    """首拉不得从 1990 年开始——限制在约 550 个自然日内以加速全市场建缓存。"""
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+    fetched = []
+
+    class FakeAk:
+        @staticmethod
+        def stock_zh_a_hist(symbol, period, start_date, end_date, adjust):
+            fetched.append(start_date)
+            return _akshare_fixture()
+
+    monkeypatch.setitem(sys.modules, "akshare", FakeAk)
+    dl.get_daily_bars("600519")
+    assert fetched, "应发生首拉"
+    assert fetched[0] >= "20250501"  # 2026-12-01 往前 550 天 ≈ 2025-05-30
+    assert fetched[0] != "19900101"
+
+
 def test_bars_source_tx_skips_eastmoney(tmp_path, monkeypatch):
     """source='tx' 时不得调用东财接口。"""
     monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
