@@ -446,7 +446,8 @@ import screen_momentum as sm
 def _snapshot_fixture() -> pd.DataFrame:
     rows = [
         # code, name, price, turnover_rate, float_mv_yi, volume_lots → 期望保留?
-        ("600519", "贵州茅台", 1465.0, 0.5, 18313.7, 12950, True),
+        # 注：600519 价格原写 1465.0 与 max_price=300 矛盾，已修正为 165.0
+        ("600519", "贵州茅台", 165.0, 0.5, 18313.7, 12950, True),
         ("002194", "武汉凡谷", 9.38, 4.59, 48.27, 236328, True),
         ("600001", "ST测试", 5.0, 2.0, 50.0, 1000, False),      # ST
         ("600002", "停牌股", 10.0, 2.0, 50.0, 0, False),        # 停牌(量=0)
