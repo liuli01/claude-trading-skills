@@ -74,3 +74,6 @@ htmlcov/
 /.env.*
 /.envrc*
 /.mcp.json*
+
+# A-share local data cache (scripts/ashare/)
+data/ashare/
