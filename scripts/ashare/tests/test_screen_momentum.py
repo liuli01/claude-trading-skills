@@ -63,3 +63,51 @@ def test_trend_template_fail_on_downtrend():
 def test_trend_template_fail_on_insufficient_bars():
     result = sm.trend_template(make_bars(np.linspace(100, 150, 120)))
     assert result["pass"] is False
+
+
+def _base_bars() -> pd.DataFrame:
+    """先 250 根上升趋势，尾部 20 根波动逐级收敛且缩量。"""
+    up = np.linspace(100, 180, 250)
+    closes = np.concatenate([up, [180, 185, 178, 183, 180.5, 182, 181, 181.8, 181.2,
+                                  181.6, 181.3, 181.5, 181.4, 181.5, 181.4, 181.5,
+                                  181.4, 181.5, 181.4, 181.5]])
+    bars = make_bars(closes, vol=1000)
+    # 尾部 5 根缩量
+    bars.loc[bars.index[-5:], "volume_lots"] = 500
+    # 尾部构造收缩的高低点：前 15 根 spread 大，后 5 根极小
+    bars.loc[bars.index[-20:-5], "high"] = bars["close"][-20:-5] * 1.03
+    bars.loc[bars.index[-20:-5], "low"] = bars["close"][-20:-5] * 0.97
+    bars.loc[bars.index[-5:], "high"] = bars["close"][-5:] * 1.002
+    bars.loc[bars.index[-5:], "low"] = bars["close"][-5:] * 0.998
+    return bars
+
+
+def test_vcp_contraction_detects_tightening():
+    result = sm.vcp_contraction(_base_bars())
+    assert result["range_5d"] < result["range_10d"] < result["range_20d"]
+    assert result["contracting"] is True
+    assert result["volume_drying"] is True
+
+
+def test_vcp_contraction_rejects_expansion():
+    bars = _base_bars()
+    bars.loc[bars.index[-5:], "high"] = bars["close"][-5:] * 1.10  # 尾部放大波动
+    bars.loc[bars.index[-5:], "low"] = bars["close"][-5:] * 0.90
+    assert sm.vcp_contraction(bars)["contracting"] is False
+
+
+def test_pivot_and_grade():
+    bars = _base_bars()
+    pivot = sm.pivot_info(bars)
+    assert pivot["pivot"] == pytest.approx(bars["high"].tail(20).max())
+    assert pivot["near_pivot"] is True
+    g = sm.grade({"pass": True}, sm.vcp_contraction(bars), pivot)
+    assert g == "A"
+
+
+def test_grade_rules():
+    assert sm.grade({"pass": False}, {}, {}) is None
+    t = {"pass": True}
+    two_true = {"contracting": True, "volume_drying": True}
+    assert sm.grade(t, two_true, {"near_pivot": False}) == "B"
+    assert sm.grade(t, {"contracting": False, "volume_drying": False}, {"near_pivot": False}) is None

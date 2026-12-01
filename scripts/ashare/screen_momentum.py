@@ -41,3 +41,34 @@ def trend_template(bars: pd.DataFrame) -> dict:
     }
     conds["pass"] = all(conds.values())
     return conds
+
+
+def vcp_contraction(bars: pd.DataFrame) -> dict:
+    """VCP 简化版：5/10/20 日振幅逐级收敛 + 缩量。"""
+    recent = bars.tail(20)
+    last_close = recent["close"].iloc[-1]
+
+    def window_range(n: int) -> float:
+        w = recent.tail(n)
+        return float((w["high"].max() - w["low"].min()) / last_close * 100)
+
+    r5, r10, r20 = window_range(5), window_range(10), window_range(20)
+    v5 = float(recent["volume_lots"].tail(5).mean())
+    v20 = float(recent["volume_lots"].mean())
+    return {"range_5d": r5, "range_10d": r10, "range_20d": r20,
+            "contracting": bool(r5 < r10 < r20), "volume_drying": bool(v5 < v20)}
+
+
+def pivot_info(bars: pd.DataFrame) -> dict:
+    pivot = float(bars["high"].tail(20).max())
+    c = float(bars["close"].iloc[-1])
+    dist = (pivot - c) / pivot * 100
+    return {"pivot": pivot, "distance_to_pivot_pct": float(dist), "near_pivot": bool(dist <= 5.0)}
+
+
+def grade(trend: dict, contraction: dict, pivot: dict) -> str | None:
+    if not trend.get("pass"):
+        return None
+    misses = [not contraction.get("contracting"), not contraction.get("volume_drying"),
+              not pivot.get("near_pivot")].count(True)
+    return {0: "A", 1: "B", 2: "C"}.get(misses)
