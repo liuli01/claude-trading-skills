@@ -10,6 +10,842 @@ categories:
 - advanced-satellite
 - meta
 skills:
+- id: ashare-kanchi-dividend-sop
+  display_name: A-share Kanchi Dividend SOP
+  category: dividend-income
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share Kanchi-style five-step dividend operating procedure (yield gate, sustainability, quality, valuation, pullback buy price) with PASS/WAIT_ENTRY/REVIEW/REJECT tiers."
+  timeframe: weekly
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare dividend detail, earnings reports and local snapshot/bars; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  outputs:
+  - kanchi_sop_plan
+  workflows: []
+- id: ashare-kanchi-dividend-review-monitor
+  display_name: A-share Kanchi Dividend Review Monitor
+  category: dividend-income
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share Kanchi dividend review monitor running T1 dividend cut, T2 yield-too-low, T3 quality deterioration, T4 price breakdown and T5 disclosure-missing triggers into an OK/WARN/REVIEW queue."
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare dividend detail and earnings reports plus local snapshot; no API key
+  inputs:
+  - kanchi_sop_plan
+  - holdings_csv
+  outputs:
+  - kanchi_review_queue
+  workflows: []
+- id: ashare-macro-regime
+  display_name: A-share Macro Regime Detector
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share macro regime detector voting on six factors (CSI300 trend, size, growth-value, 10Y yield, term spread, turnover) to emit RISK_ON/NEUTRAL/RISK_OFF with style guidance."
+  timeframe: monthly
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare index daily bars and China government bond yields; no API key
+  inputs:
+  - index_daily_bars
+  - bond_yields
+  outputs:
+  - macro_regime
+  workflows: []
+- id: ashare-economic-calendar
+  display_name: A-share Economic Calendar
+  category: meta
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+  summary: "A-share macroeconomic calendar generating the conventional release schedule (PMI, CPI/PPI, trade, credit, activity data, LPR, GDP) with weekend shifting and optional latest released values."
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Rule-based schedule; optional akshare macro indicators for latest values; no API key
+  inputs:
+  - calendar_window
+  outputs:
+  - econ_calendar
+  workflows: []
+- id: ashare-news-reaction-failure
+  display_name: A-share News Reaction Failure Analyzer
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share good-news-fails-to-lift detector using earnings announcements as events and pre-event run-up as a crowding proxy, scoring underreaction versus the CSI300."
+  timeframe: weekly
+  difficulty: advanced
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare earnings reports, index and local daily bars; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  outputs:
+  - news_failure_signals
+  workflows: []
+- id: ashare-contrarian-gate
+  display_name: A-share Contrarian Setup Gate
+  category: trade-planning
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share contrarian setup gate turning news-reaction-failure signals plus post-event price action (below and declining MA20, new high invalidation) into READY/WATCH/REJECT."
+  timeframe: daily
+  difficulty: advanced
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Runs offline on failure report JSON plus local daily bars; no API key
+  inputs:
+  - news_failure_signals
+  - ashare_daily_bars
+  outputs:
+  - contrarian_gate_status
+  workflows: []
+- id: ashare-institutional-flow
+  display_name: A-share Institutional Flow Tracker
+  category: advanced-satellite
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+  summary: "A-share institutional flow tracker combining dragon-tiger-list seat net buying, quarterly institutional ownership change and shareholder-count concentration into STRONG/NEUTRAL/WEAK."
+  timeframe: weekly
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare dragon-tiger list, institutional holdings and shareholder counts; no API key
+  inputs:
+  - dragon_tiger_list
+  - institutional_holdings
+  - shareholder_counts
+  outputs:
+  - institutional_flow_scores
+  workflows: []
+- id: ashare-etf-rotation
+  display_name: A-share ETF Rotation Ranker
+  category: swing-opportunity
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share ETF rotation ranker covering 23 broad, sector, style, bond, gold and cross-border ETFs with 20/60/120-day returns, excess versus CSI300, MA trends and offensive/defensive rotation."
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare Sina ETF daily history and Tencent realtime snapshots; no API key
+  inputs:
+  - etf_daily_bars
+  outputs:
+  - etf_rotation_ranking
+  workflows: []
+- id: ashare-futures-crowding
+  display_name: A-share Futures Crowding Detector
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share index-futures crowding proxy for COT: IF/IC/IH/IM open-interest percentile, basis and QVIX percentile into EXTREME_FEAR/CROWDED_SHORT/CROWDED_LONG/NEUTRAL."
+  timeframe: daily
+  difficulty: advanced
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare index futures, spot indices and QVIX series; no API key
+  inputs:
+  - index_futures
+  - index_daily_bars
+  - qvix
+  outputs:
+  - futures_crowding_signal
+  workflows: []
+- id: ashare-options-assistant
+  display_name: A-share ETF Options Assistant
+  category: advanced-satellite
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+  summary: "A-share ETF options assistant with QVIX implied-volatility regime (5 indices) and ATM straddle cost/breakevens from the 50ETF option chain via put-call parity."
+  timeframe: daily
+  difficulty: advanced
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare QVIX series and 50ETF option chain; no API key
+  inputs:
+  - qvix
+  - option_chain
+  outputs:
+  - options_assistant_report
+  workflows: []
+- id: ashare-breadth
+  display_name: A-share Breadth Dashboard
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share breadth dashboard computing MA20/50/200 participation, advance-decline ratio, and 52-week new highs/lows from local daily bars, with a 0-100 breadth score (STRONG/NEUTRAL/WEAK/PANIC) and a cross-check against the market gate.
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache; no API key
+  inputs:
+  - ashare_daily_bars
+  - market_gate_report
+  outputs:
+  - breadth_dashboard
+  workflows: []
+- id: ashare-breakout-planner
+  display_name: A-share Breakout Trade Planner
+  category: swing-opportunity
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share breakout trade planner consuming VCP reports to produce entry, stop, 2R/3R targets and lot-rounded share sizes, capped by the market gate position limit."
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Runs offline on local VCP report JSON; no API key
+  inputs:
+  - vcp_candidates
+  outputs:
+  - breakout_plan
+  workflows: []
+- id: ashare-dividend-growth-pullback
+  display_name: A-share Dividend Growth Pullback Screener
+  category: dividend-income
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share dividend growth pullback screener requiring a 2-year dividend CAGR and yield above thresholds while RSI shows a pullback, with growth/yield/pullback scoring."
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare dividend detail endpoint plus local daily bars; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  outputs:
+  - dividend_growth_candidates
+  workflows: []
+- id: ashare-earnings-calendar
+  display_name: A-share Earnings Calendar
+  category: meta
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+  summary: "A-share earnings calendar using the cninfo disclosure schedule (first booking, changes, actual dates) for annual and interim reports, plus statutory deadlines for quarterly periods."
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare cninfo disclosure endpoint; no API key
+  inputs:
+  - disclosure_schedule
+  outputs:
+  - earnings_calendar
+  workflows: []
+- id: ashare-episodic-pivot
+  display_name: A-share Episodic Pivot Screener
+  category: advanced-satellite
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share episodic pivot screener detecting gap-up (>=3%), high-volume (>=2.5x), tight-base (<=20% prior range) breakout days with five-factor scoring."
+  timeframe: daily
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache; no API key
+  inputs:
+  - ashare_daily_bars
+  outputs:
+  - episodic_pivot_candidates
+  workflows: []
+- id: ashare-market-top-detector
+  display_name: A-share Market Top Detector
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share market top risk composite combining the market gate level, breadth score, style rotation regime and effective distribution-day count into LOW/MEDIUM/HIGH/EXTREME risk with position advice."
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Runs offline on generated gate/breadth/theme report JSON; no API key
+  inputs:
+  - market_gate_report
+  - breadth_dashboard
+  - theme_strength_ranking
+  outputs:
+  - market_top_risk
+  workflows: []
+- id: ashare-position-sizer
+  display_name: A-share Position Sizer
+  category: trade-planning
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share position sizing calculator with lot rounding, position caps, limit-up/down prices for 10/20/30 percent boards, and commission/stamp-duty/transfer-fee estimates."
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Pure calculation; works offline without any API key
+  inputs:
+  - entry_stop_inputs
+  outputs:
+  - position_size
+  workflows: []
+- id: ashare-canslim-lite
+  display_name: A-share CANSLIM Lite
+  category: swing-opportunity
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share CANSLIM-lite screener scoring current and annual earnings growth, distance from 52-week high, turnover, and 120-day relative strength, with the market gate driving the M dimension (HIGH/SEVERE force a grade downgrade); institutional (I) dimension is not scored.
+  timeframe: weekly
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare earnings reports plus local data_layer snapshot and daily bars; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  - market_gate_report
+  outputs:
+  - canslim_lite_candidates
+  workflows: []
+- id: ashare-dividend-screener
+  display_name: A-share Dividend Screener
+  category: dividend-income
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: research_only
+  summary: A-share dividend screener using akshare dividend history to verify multi-year consecutive payouts and dividend yield, with A/B/C grading and market-gate header.
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare dividend detail endpoint plus local data_layer snapshot; no API key
+  inputs:
+  - ashare_snapshot
+  outputs:
+  - dividend_screener_report
+  workflows: []
+- id: ashare-downtrend-duration
+  display_name: A-share Downtrend Duration
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: research_only
+  summary: A-share downtrend duration analysis using rolling-window peak/trough detection of correction segments, with duration distribution grouped by market-cap tier.
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache; no API key
+  inputs:
+  - ashare_daily_bars
+  outputs:
+  - downtrend_duration_distribution
+  workflows: []
+- id: ashare-earnings-reaction
+  display_name: A-share Earnings Reaction Analyzer
+  category: advanced-satellite
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share post-earnings reaction scoring with five factors (gap 25%, pre-earnings trend 30%, volume expansion 20%, MA200 15%, MA50 10%) and A/B/C/D grades, keyed on akshare earnings announcement dates.
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare earnings reports plus local data_layer daily bars; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  outputs:
+  - earnings_reaction_scores
+  workflows: []
+- id: ashare-global-signal
+  display_name: A-share Global Signal
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+  summary: "Pre-open overseas signal for A-shares: US overnight (Dow/S&P/Nasdaq) plus Japan/Korea/Taiwan morning moves synthesized into RISK_ON/SOFT_OFF/RISK_OFF/PANIC/SELL_BIAS/CAUTIOUS/NEUTRAL."
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare Sina US index and global (Japan/Korea/Taiwan) history; no API key
+  inputs:
+  - us_index_bars
+  - global_index_bars
+  outputs:
+  - global_signal
+  workflows: []
+- id: ashare-market-gate
+  display_name: A-share Market Gate
+  category: market-regime
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share market gate combining IBD distribution-day monitoring and O'Neil FTD detection across SSE Composite, ChiNext and STAR 50 indexes; emits NORMAL/CAUTION/HIGH/SEVERE gate level with new-position cap.
+  timeframe: daily
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare index daily bars (Tencent primary, Eastmoney fallback); no API key
+  inputs:
+  - index_daily_bars
+  outputs:
+  - market_gate_level
+  - position_cap_pct
+  workflows: []
+- id: ashare-mover-study
+  display_name: A-share Limit-Up Mover Study
+  category: strategy-research
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share limit-up mover study detecting board-specific limit-up days (10%/20%/30%) over a trailing window and aggregating next-day gap, next-day return, and 5-day outcomes by board and market-cap tier.
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache; no API key
+  inputs:
+  - ashare_daily_bars
+  outputs:
+  - mover_event_statistics
+  workflows: []
+- id: ashare-pair-trade
+  display_name: A-share Pair Trade Screener
+  category: advanced-satellite
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+    rationale: Screens and analyzes A-share pair-trade candidates as a self-contained tool.
+  summary: A-share pair-trade screener testing log-price correlation, simplified ADF cointegration, spread z-score and half-life across a liquid pool, with LONG_SPREAD/SHORT_SPREAD signals and single-pair analysis.
+  timeframe: weekly
+  difficulty: advanced
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache; no API key
+  inputs:
+  - ashare_daily_bars
+  outputs:
+  - pair_trade_candidates
+  workflows: []
+- id: ashare-pead-lite
+  display_name: A-share PEAD Lite
+  category: advanced-satellite
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: "A-share post-earnings announcement drift screener using akshare earnings announcement dates and local daily bars for reaction filtering, a MONITORING/PULLBACK/BREAKOUT/EXPIRED stage machine, and surprise/reaction/drift/structure scoring."
+  timeframe: daily
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare earnings reports and local data_layer daily bars; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  outputs:
+  - pead_candidates
+  workflows: []
+- id: ashare-theme-detector
+  display_name: A-share Theme Detector
+  category: swing-opportunity
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share theme strength detector using a curated theme roster and local daily bars to rank themes by 20/60-day median returns and MA50 breadth, with LEADING/EMERGING/FADING/WEAK signals and theme leaders.
+  timeframe: weekly
+  difficulty: beginner
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache plus a curated theme roster; no API key
+  inputs:
+  - ashare_daily_bars
+  outputs:
+  - theme_strength_ranking
+  workflows: []
+- id: ashare-stockbee-signals
+  display_name: A-share Stockbee Signals
+  category: swing-opportunity
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share Stockbee signal screener combining momentum burst (4% breakout, body breakout, range expansion) and exhaustion hammer (undercut-reclaim hammer) setups with market-gate awareness.
+  timeframe: daily
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache (Tencent snapshot + EM/TX bars); no API key
+  inputs:
+  - ashare_daily_bars
+  - market_gate_level
+  outputs:
+  - momentum_burst_signals
+  - exhaustion_hammer_signals
+  workflows: []
+- id: ashare-vcp
+  display_name: A-share VCP Screener
+  category: swing-opportunity
+  status: beta
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_verified
+    end_to_end_replay: not_verified
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: workflow_step
+  summary: A-share VCP screener combining the Minervini trend template with volatility-contraction detection (shrinking pullbacks and volume dry-up) on local daily bars, reporting pivots, proximity, and near-miss candidates.
+  timeframe: weekly
+  difficulty: intermediate
+  integrations:
+  - id: akshare
+    type: api
+    requirement: required
+    note: Free akshare daily bars via local data_layer cache; no API key
+  inputs:
+  - ashare_snapshot
+  - ashare_daily_bars
+  outputs:
+  - vcp_candidates
+  workflows: []
 - id: backtest-expert
   display_name: Backtest Expert
   category: strategy-research

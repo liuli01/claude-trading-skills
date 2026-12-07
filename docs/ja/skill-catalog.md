@@ -10,7 +10,7 @@ permalink: /ja/skill-catalog/
 # スキル一覧
 {: .no_toc }
 
-全74個のClaude Trading Skillsをカテゴリ別に紹介します。各スキルのAPI要件バッジで、利用に必要な外部サービスをすぐに確認できます。
+全103個のClaude Trading Skillsをカテゴリ別に紹介します。各スキルのAPI要件バッジで、利用に必要な外部サービスをすぐに確認できます。
 {: .fs-6 .fw-300 }
 
 > 検索は英語スキル名（"CANSLIM", "VCP", "FinViz"等）での検索を推奨します。日本語の部分一致検索は制限があります。
@@ -46,6 +46,35 @@ permalink: /ja/skill-catalog/
 
 | スキル | 運用ロール | standalone の理由 |
 |---|---|---|
+| `ashare-breadth` | `workflow_step` | — |
+| `ashare-breakout-planner` | `workflow_step` | — |
+| `ashare-canslim-lite` | `workflow_step` | — |
+| `ashare-contrarian-gate` | `workflow_step` | — |
+| `ashare-dividend-growth-pullback` | `workflow_step` | — |
+| `ashare-dividend-screener` | `research_only` | — |
+| `ashare-downtrend-duration` | `research_only` | — |
+| `ashare-earnings-calendar` | `standalone` | None |
+| `ashare-earnings-reaction` | `workflow_step` | — |
+| `ashare-economic-calendar` | `standalone` | None |
+| `ashare-episodic-pivot` | `workflow_step` | — |
+| `ashare-etf-rotation` | `workflow_step` | — |
+| `ashare-futures-crowding` | `workflow_step` | — |
+| `ashare-global-signal` | `standalone` | None |
+| `ashare-institutional-flow` | `standalone` | None |
+| `ashare-kanchi-dividend-review-monitor` | `workflow_step` | — |
+| `ashare-kanchi-dividend-sop` | `workflow_step` | — |
+| `ashare-macro-regime` | `workflow_step` | — |
+| `ashare-market-gate` | `workflow_step` | — |
+| `ashare-market-top-detector` | `workflow_step` | — |
+| `ashare-mover-study` | `workflow_step` | — |
+| `ashare-news-reaction-failure` | `workflow_step` | — |
+| `ashare-options-assistant` | `standalone` | None |
+| `ashare-pair-trade` | `standalone` | Screens and analyzes A-share pair-trade candidates as a self-contained tool. |
+| `ashare-pead-lite` | `workflow_step` | — |
+| `ashare-position-sizer` | `workflow_step` | — |
+| `ashare-stockbee-signals` | `workflow_step` | — |
+| `ashare-theme-detector` | `workflow_step` | — |
+| `ashare-vcp` | `workflow_step` | — |
 | `backtest-expert` | `workflow_step` | — |
 | `breadth-chart-analyst` | `standalone` | Directly analyzes user-supplied breadth charts without a workflow handoff. |
 | `breakout-trade-planner` | `workflow_step` | — |
@@ -129,8 +158,13 @@ permalink: /ja/skill-catalog/
 | スキル | 説明 | API要件 |
 |--------|------|---------|
 | **CANSLIM Screener** | William O'NeilのCANSLIM手法で成長株を7コンポーネントスコアリング。四半期決算、年次成長、新高値、需給、リーダーシップ、機関投資家、市場方向を分析 | <span class="badge badge-api">FMP必須</span> |
+| **[A-share CANSLIM Lite]({{ '/ja/skills/ashare-canslim-lite/' | relative_url }})** | A株 CANSLIM-lite：akshare 業績レポートで C/A 利益成長・N 52週高値距離・S 売買回転率・L 120日相対強度を採点。M はマーケットゲート連動（HIGH/SEVERE で強制格下げ）。I（機関）は採点対象外。ベータ | <span class="badge badge-free">API不要</span> |
 | **VCP Screener** | Mark MinerviniのVolatility Contraction Pattern を検出。Stage 2上昇トレンド銘柄のボラティリティ収縮とブレイクアウトポイントを識別 | <span class="badge badge-api">FMP必須</span> |
+| **[A-share VCP Screener]({{ '/ja/skills/ashare-vcp/' | relative_url }})** | A株 VCP：ミネルヴィニのトレンドテンプレートとボラティリティ収縮（回撤の逐次縮小・出来高枯渇）をローカル日足で検出。買点・距離・ニアミス一覧付き。ベータ | <span class="badge badge-free">API不要</span> |
 | **Stockbee Momentum Burst Screener** | Stockbee型の短期モメンタムバースト候補をスクリーニング。4%ブレイクアウト、ドルブレイクアウト、レンジ拡大トリガーをセットアップ品質・リスク幅で0-100点（A/B/Watch）評価。候補生成専用で technical-analyst / position-sizer に接続 | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">ローカルJSON任意</span> |
+| **[A-share Stockbee Signals]({{ '/ja/skills/ashare-stockbee-signals/' | relative_url }})** | A株 Stockbee シグナル：モメンタムバースト（4%突破・実体突破・レンジ拡大）+ 衰弱ハンマー（アンダーカット・リクレイム）。マーケットゲート連動（SEVERE で格下げ、HIGH で警告）。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Earnings Reaction Analyzer]({{ '/ja/skills/ashare-earnings-reaction/' | relative_url }})** | A株の決算後反応スコアリング：ギャップ25%、決算前トレンド30%、出来高20%、MA200 15%、MA5010%。A/B/C/D 格付け。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Episodic Pivot Screener]({{ '/ja/skills/ashare-episodic-pivot/' | relative_url }})** | A株エピソディック・ピボット：ギャップ≥3%、出来高≥2.5倍、事前レンジ≤20% のイベント型ブレイクアウトを検出。ベータ | <span class="badge badge-free">API不要</span> |
 | **[Stockbee Exhaustion Hammer Screener]({{ '/ja/skills/stockbee-exhaustion-hammer-screener/' | relative_url }})** | Stockbee型の売り枯れハンマー候補をスクリーニング。流動性、直前モメンタム、押し目の深さ、undercut/reclaim、長い下ヒゲ、終値位置、ストップまでのリスクを評価する候補生成専用スキル | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">ローカルJSON任意</span> |
 | **Finviz Screener** | 自然言語（日本語/英語）でFinVizスクリーニング条件を構築。500以上のフィルターコードに対応し、Chromeで結果を表示。**テーマクロス検索**（30以上のテーマ × 268サブテーマ）で「AI × 物流」「データセンター × 電力」等のナラティブベース検索が可能 | <span class="badge badge-optional">FINVIZ任意</span> |
 | **Value Dividend Screener** | 高配当バリュー株をスクリーニング。P/E、P/B、配当利回り、3年成長トレンドで多段階フィルタリング | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">FINVIZ推奨</span> |
@@ -138,6 +172,7 @@ permalink: /ja/skill-catalog/
 | **Dividend Growth Pullback Screener** | 年間配当成長12%以上の高品質配当成長株で、RSI 40以下のプルバック中の銘柄を検出 | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">FINVIZ推奨</span> |
 | **Earnings Trade Analyzer** | 直近決算銘柄を5要素加重スコアリング（ギャップ、トレンド、出来高、MA200、MA50）でA-Dグレード評価 | <span class="badge badge-api">FMP必須</span> |
 | **PEAD Screener** | 決算ギャップアップ銘柄のPost-Earnings Announcement Drift パターンを週足分析。MONITORING→SIGNAL_READY→BREAKOUTのステージ管理 | <span class="badge badge-api">FMP必須</span> |
+| **[A-share PEAD Lite]({{ '/ja/skills/ashare-pead-lite/' | relative_url }})** | A株 PEAD-lite：akshare 業績レポートの公告日でイベントを特定し、反応率1–13%でフィルタ。MONITORING/PULLBACK/BREAKOUT/EXPIRED のステージ管理とサプライズ・反応・ドリフト・構造の採点。ベータ | <span class="badge badge-free">API不要</span> |
 | **FTD Detector** | William O'Neilの手法でFollow-Through Day シグナルを検出。市場底打ち確認のためのデュアルインデックス追跡 | <span class="badge badge-api">FMP必須</span> |
 | **Institutional Flow Tracker** | 13F SEC提出書類で機関投資家の蓄積・分配パターンを追跡。スーパーインベスター重み付き品質フレームワーク | <span class="badge badge-api">FMP必須</span> |
 
@@ -159,10 +194,20 @@ permalink: /ja/skill-catalog/
 | **Market Top Detector** | O'NeilのDistribution Days、MinerviniのLeading Stock劣化、Defensive Rotationで天井確率を検出 | <span class="badge badge-api">FMP必須</span> |
 | **[IBD Distribution Day Monitor]({{ '/ja/skills/ibd-distribution-day-monitor/' | relative_url }})** | QQQ/SPYのIBD式Distribution Dayを日次検出。25セッション失効・5%上昇無効化を追跡し、d5/d15/d25クラスタからNORMAL/CAUTION/HIGH/SEVERE判定とTQQQ/QQQエクスポージャ推奨を生成 | <span class="badge badge-api">FMP必須</span> |
 | **[Downtrend Duration Analyzer]({{ '/ja/skills/downtrend-duration-analyzer/' | relative_url }})** | 過去の下落トレンド期間（ピーク→トラフ）を分析し、セクター・時価総額別のインタラクティブヒストグラムを生成 | <span class="badge badge-api">FMP必須</span> |
+| **[A-share Downtrend Duration]({{ '/ja/skills/ashare-downtrend-duration/' | relative_url }})** | A株下落デュレーション分析：ローリング窓のピーク/トラフ検出で調整区間（下落幅≥5%、3営業日以上）を識別し、時価総額層別の期間分布を出力。ベータ | <span class="badge badge-free">API不要</span> |
 | **[COT Contrarian Detector]({{ '/ja/skills/cot-contrarian-detector/' | relative_url }})** | COT Indexにより65のCFTC先物市場における大口投機筋の偏ったポジションを検出。ジェイソン・シャピロ式逆張り手法のステップ1 | <span class="badge badge-api">FMP必須</span> |
 | **[News Reaction Failure Analyzer]({{ '/ja/skills/news-reaction-failure-analyzer/' | relative_url }})** | モンテカルロ検証済みのドリフト有意性検定により、偏った市場が好材料に反応しなかったかを判定。ジェイソン・シャピロ式逆張り手法のステップ2 | <span class="badge badge-api">FMP必須</span> |
 | **[Contrarian Setup Gate]({{ '/ja/skills/contrarian-setup-gate/' | relative_url }})** | 偏りポジション・ニュースフェイリュア・価格アクションの3判定をフェイルクローズドな優先順位付き状態遷移マシンで統合し、ジェイソン・シャピロ式逆張り手法の判断中枢を担う。ベータ版、完全オフライン計算 | <span class="badge badge-free">API不要</span> |
 | **[Crypto Regime Analyzer]({{ '/ja/skills/crypto-regime-analyzer/' | relative_url }})** | 無料・キー不要の公開データ6要素から暗号資産市場のレジーム健全性を定量化。オフラインスナップショットにも対応 | <span class="badge badge-free">API不要</span> |
+| **[A-share Market Gate]({{ '/ja/skills/ashare-market-gate/' | relative_url }})** | A株マーケットゲート：IBD 分布日モニタリング + オニール FTD 検出（上証指数・創業板・科創50）。NORMAL/CAUTION/HIGH/SEVERE レベルと新規ポジション上限を出力。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Market Top Detector]({{ '/ja/skills/ashare-market-top-detector/' | relative_url }})** | A株の天井リスク合成：ゲート + ブレッドス + スタイルローテーション + 分布日から LOW/MEDIUM/HIGH/EXTREME を算出。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Macro Regime Detector]({{ '/ja/skills/ashare-macro-regime/' | relative_url }})** | A株マクロレジーム：CSI300トレンド・大小型・成長価値・10年債利回り・期間スプレッド・出来高の6因子投票で RISK_ON/NEUTRAL/RISK_OFF。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share News Reaction Failure Analyzer]({{ '/ja/skills/ashare-news-reaction-failure/' | relative_url }})** | A株「好材料に反応しない」検出：決算公告をイベントに、事前60日上昇を混雑代理としてCSI300比の反応不足を採点。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Institutional Flow Tracker]({{ '/ja/skills/ashare-institutional-flow/' | relative_url }})** | A株の機関資金：龍虎榜の機関ネット買い＋四半期の機関持株比率変化＋株主数集中度で STRONG/NEUTRAL/WEAK。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Global Signal]({{ '/ja/skills/ashare-global-signal/' | relative_url }})** | A株寄り前の海外シグナル：米国前場（ダウ/S&P/ナスダック）＋日韓台の寄り付きを合成し、RISK_ON/SOFT_OFF/RISK_OFF/PANIC/SELL_BIAS/CAUTIOUS/NEUTRAL を出力。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Futures Crowding Detector]({{ '/ja/skills/ashare-futures-crowding/' | relative_url }})** | A株株価指数先物の混雑度（COT代替）：IF/IC/IH/IM の建玉分位・ベーシス・QVIX分位から EXTREME_FEAR/CROWDED_SHORT/CROWDED_LONG/NEUTRAL。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share ETF Rotation Ranker]({{ '/ja/skills/ashare-etf-rotation/' | relative_url }})** | A株ETFローテーション：寬基・業種・スタイル・債券・金・海外の23本を20/60/120日リターン・CSI300比・MAトレンドで採点し、LEADING/EMERGING/FADING/WEAK と攻守レジームを出力。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Breadth Dashboard]({{ '/ja/skills/ashare-breadth/' | relative_url }})** | A株市場ブレッドス：MA20/50/200 上の割合、騰落レシオ、52週高値/安値から0-100のブレッドスコア（STRONG/NEUTRAL/WEAK/PANIC）を算出し、マーケットゲートとクロスチェック。ベータ | <span class="badge badge-free">API不要</span> |
 
 ---
 
@@ -171,13 +216,16 @@ permalink: /ja/skill-catalog/
 | スキル | 説明 | API要件 |
 |--------|------|---------|
 | **Theme Detector** | FINVIZの業種データで上昇・下落テーマを3次元スコアリング（Heat、Lifecycle、Confidence）で検出 | <span class="badge badge-optional">FMP任意</span> <span class="badge badge-optional">FINVIZ推奨</span> |
+| **[A-share Theme Detector]({{ '/ja/skills/ashare-theme-detector/' | relative_url }})** | A株テーマ強度：自前のテーマ構成銘柄とローカル日足から20/60日リターン中央値＋MA50幅を計算し、LEADING/EMERGING/FADING/WEAK を判定。リード銘柄付き。ベータ | <span class="badge badge-free">API不要</span> |
 | **[Scenario Analyzer]({{ '/ja/skills/scenario-analyzer/' | relative_url }})** | ニュースヘッドラインから18ヶ月シナリオ分析。1次・2次・3次影響と推奨銘柄を生成 | <span class="badge badge-free">API不要</span> |
 | **[Backtest Expert]({{ '/ja/skills/backtest-expert/' | relative_url }})** | 戦略仮説のパラメータ堅牢性検証、ウォークフォワード検証を含むプロフェッショナルグレード検証フレームワーク | <span class="badge badge-free">API不要</span> |
 | **[manifoldbt Backtester]({{ '/ja/skills/manifoldbt-backtester/' | relative_url }})** | Runs a declarative strategy spec over OHLCV bars with the manifoldbt Rust engine and emits the eight inputs backtest-expert scores _(EN, awaiting translation)_ | <span class="badge badge-free">API不要</span> |
 | **[MT5 Robot Tester]({{ '/ja/skills/mt5-robot-tester/' | relative_url }})** | ローカルのMetaTrader 5 EAを再開可能な3ラウンドで一括検証し、上書きを防ぐファイル処理、決定論的ゲート、実行間学習を提供。Windows、MT5、EAファイル、ブローカーのtick dataが必要 | <span class="badge badge-free">API不要</span> |
 | **[Stockbee 20% Study]({{ '/ja/skills/stockbee-20pct-study/' | relative_url }})** | +20% / -20% mover のモデルブックを日次で作成し、カタリスト、チャート文脈、将来リターン、コホート傾向を研究用に整理。売買シグナルではなく仮説作成専用 | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">ローカルJSON任意</span> |
+| **[A-share Limit-Up Mover Study]({{ '/ja/skills/ashare-mover-study/' | relative_url }})** | A株ストップ高研究：板別（10%/20%/30%）のストップ高イベントを直近窓で検出し、翌日ギャップ・翌日リターン・5日間の結果を板別と時価総額層で集計。研究用途のみ。ベータ | <span class="badge badge-free">API不要</span> |
 | **Options Strategy Advisor** | Black-Scholesモデルで理論価格・グリークス算出。17以上のオプション戦略を教育的に解説 | <span class="badge badge-optional">FMP任意</span> |
 | **Pair Trade Screener** | 共和分検定でペアトレード機会を検出。ヘッジ比率、半減期、z-scoreシグナルを算出 | <span class="badge badge-api">FMP必須</span> |
+| **[A-share Pair Trade Screener]({{ '/ja/skills/ashare-pair-trade/' | relative_url }})** | A株ペアトレード：対数価格の相関・簡易ADF共和分・スプレッドz-score・半減期を流動性プール内で検証。LONG/SHORT_SPREAD シグナルと単一ペア分析。ベータ | <span class="badge badge-free">API不要</span> |
 | **Stanley Druckenmiller Investment** | ドラッケンミラーの投資哲学をエンコード。マクロポジショニング、非対称リスク/リターン評価 | <span class="badge badge-free">API不要</span> |
 | **Strategy Pivot Designer** | バックテスト停滞時に構造的に異なる戦略ピボット案を生成。4つの決定論的トリガーで局所最適を脱出 | <span class="badge badge-free">API不要</span> |
 
@@ -195,10 +243,16 @@ permalink: /ja/skill-catalog/
 | **[Position Sizer]({{ '/ja/skills/position-sizer/' | relative_url }})** | Fixed Fractional、ATRベース、Kelly Criterionの3手法でリスクベースポジションサイズを計算 | <span class="badge badge-free">API不要</span> |
 | **[Futures Position Sizer]({{ '/ja/skills/futures-position-sizer/' | relative_url }})** | 方向・エントリー・ストップから先物のコントラクト数を計算。検証済みの23銘柄契約仕様テーブル（乗数・ティックサイズ・ティック価値）を使用し、明示フラグまたはcontrarian-setup-gateのREADY_FOR_PLAN引き継ぎに対応。Beta。オフラインで動作 | <span class="badge badge-free">API不要</span> |
 | **[Breakout Trade Planner]({{ '/ja/skills/breakout-trade-planner/' | relative_url }})** | VCPスクリーナー出力からミネルヴィニ式ブレイクアウトトレードプランを生成。worst-case entryベースのGate、stop-limit bracketテンプレート（pre_place / post_confirm）、ポートフォリオヒート管理 | <span class="badge badge-free">API不要</span> |
+| **[A-share Breakout Trade Planner]({{ '/ja/skills/ashare-breakout-planner/' | relative_url }})** | VCP出力からA株のブレイクアウト計画（買点・損切・2R/3R・単元株数・ゲート上限）を生成。T+1 注意付き。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Position Sizer]({{ '/ja/skills/ashare-position-sizer/' | relative_url }})** | A株のポジションサイジング：100株単元、上限、10/20/30%板のストップ高安値、手数料・印紙税・移管費の試算。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Contrarian Setup Gate]({{ '/ja/skills/ashare-contrarian-gate/' | relative_url }})** | A株逆張りゲート：「好材料不発」シグナル＋イベント後プライスアクションで READY/WATCH/REJECT を判定。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share ETF Options Assistant]({{ '/ja/skills/ashare-options-assistant/' | relative_url }})** | A株ETFオプション補助：5指数のQVIXレジーム＋50ETFオプションのATMストラドル費用・損益分岐（put-call parity）。ベータ | <span class="badge badge-free">API不要</span> |
 | **[Parabolic Short Trade Planner]({{ '/ja/skills/parabolic-short-trade-planner/' | relative_url }})** | Parabolic Short 候補の日次スクリーナー（5因子加重スコア）と寄り前プラン生成器。候補ごとに3種類のトリガー（5min ORL ブレイク / First Red 5-min / VWAP fail）を条件付きプランとして出力。Alpaca ETB-only ショート確認は `requests` 直叩き（SDK 非依存）、SEC Rule 201 SSR トラッカー、blocking / advisory 分離型 manual confirmation | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">Alpaca任意</span> |
 | **[Exposure Coach]({{ '/ja/skills/exposure-coach/' | relative_url }})** | ブレッド、レジーム、トップリスク、フローの各スキル出力を統合し、エクスポージャー上限（0-100%）、グロース/バリュー傾斜、NEW_ENTRY_ALLOWED / REDUCE_ONLY / CASH_PRIORITY推奨を含むマーケットポスチャーサマリーを生成 | <span class="badge badge-free">API不要</span> |
 | **[US Stock Analysis]({{ '/ja/skills/us-stock-analysis/' | relative_url }})** | ファンダメンタル、テクニカル、同業比較を網羅した包括的米国株リサーチアシスタント | <span class="badge badge-free">API不要</span> |
 | **Earnings Calendar** | FMP APIで今後の決算発表を取得。時価総額$2B以上の中大型株に焦点 | <span class="badge badge-api">FMP必須</span> |
+| **[A-share Earnings Calendar]({{ '/ja/skills/ashare-earnings-calendar/' | relative_url }})** | A株決算カレンダー：cninfo の予約・変更・実績開示日（年報/半年報）と四半期の法定期限。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Economic Calendar]({{ '/ja/skills/ashare-economic-calendar/' | relative_url }})** | A株マクロカレンダー：PMI・CPI/PPI・貿易・金融・実体経済・LPR・GDP の慣例発表日を生成（週末は翌営業日）。最新値付きオプション。ベータ | <span class="badge badge-free">API不要</span> |
 | **Economic Calendar Fetcher** | FMP APIで7-90日間の経済イベントを取得。インパクト評価付き時系列レポート | <span class="badge badge-api">FMP必須</span> |
 | **[FXMacroData Calendar]({{ '/ja/skills/fxmacrodata-calendar/' | relative_url }})** | FXMacroDataを使い公式ソースのマクロ発表カレンダーイベントを取得。トレードプランニングとイベントリスクフィルタに利用。USDの公開カレンダー行はキーなしで動作。Beta | <span class="badge badge-free">API不要</span> <span class="badge badge-optional">FXMacroDataキー任意</span> |
 | **[Pre-Trade Discipline Gate]({{ '/ja/skills/pre-trade-discipline-gate/' | relative_url }})** | 注文計画を進める前に決定論的な事前チェックリストとフェイルクローズド判断ゲートを適用 | <span class="badge badge-free">API不要</span> |
@@ -212,6 +266,10 @@ permalink: /ja/skill-catalog/
 | **Kanchi Dividend SOP** | かんち式5ステップを米国株向け再現可能ワークフローに変換。閾値表、評価基準、銘柄メモテンプレを収録 | <span class="badge badge-optional">FMP推奨</span> |
 | **Kanchi Dividend Review Monitor** | T1-T5トリガーで異常検知。OK/WARN/REVIEWの機械判定で強制点検キューを生成 | <span class="badge badge-optional">FMP推奨</span> |
 | **Kanchi Dividend US Tax Accounting** | qualified/ordinaryの前提整理、保有期間チェック、口座配置の意思決定を支援 | <span class="badge badge-free">API不要</span> |
+| **[A-share Dividend Screener]({{ '/ja/skills/ashare-dividend-screener/' | relative_url }})** | A株配当スクリーナー：akshare 配当履歴で連続配当年数と配当利回りを検証（デフォルト：連続≥3年、利回り≥2%）。A/B/C 格付け + マーケットゲート連動。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Dividend Growth Pullback Screener]({{ '/ja/skills/ashare-dividend-growth-pullback/' | relative_url }})** | A株の増配×押し目：配当2年CAGR・利回り・RSI押し目で筛选し、成長/利回り/押し目の3軸採点。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Kanchi Dividend SOP]({{ '/ja/skills/ashare-kanchi-dividend-sop/' | relative_url }})** | A株かんち式配当SOP：利回り・継続性・品質・バリュエーション・押し目買値の5ステップ。PASS/WAIT_ENTRY/REVIEW/REJECT。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Kanchi Dividend Review Monitor]({{ '/ja/skills/ashare-kanchi-dividend-review-monitor/' | relative_url }})** | A株配当レビュー：減配・利回り低下・品質悪化・破位・開示欠落のT1-T5で OK/WARN/REVIEW キューを生成。ベータ | <span class="badge badge-free">API不要</span> |
 
 ---
 
@@ -376,5 +434,34 @@ permalink: /ja/skill-catalog/
 | Value Dividend Screener | 必須 | 推奨 | - |
 | VCP Screener | 必須 | - | - |
 | Weekly Performance Digest | - | - | - |
+| A-share Market Gate | - | - | - |
+| A-share Downtrend Duration | - | - | - |
+| A-share Stockbee Signals | - | - | - |
+| A-share Dividend Screener | - | - | - |
+| A-share CANSLIM Lite | - | - | - |
+| A-share Pair Trade Screener | - | - | - |
+| A-share Theme Detector | - | - | - |
+| A-share PEAD Lite | - | - | - |
+| A-share Limit-Up Mover Study | - | - | - |
+| A-share VCP Screener | - | - | - |
+| A-share Breadth Dashboard | - | - | - |
+| A-share Earnings Reaction Analyzer | - | - | - |
+| A-share Episodic Pivot Screener | - | - | - |
+| A-share Market Top Detector | - | - | - |
+| A-share Breakout Trade Planner | - | - | - |
+| A-share Position Sizer | - | - | - |
+| A-share Earnings Calendar | - | - | - |
+| A-share Dividend Growth Pullback Screener | - | - | - |
+| A-share Kanchi Dividend SOP | - | - | - |
+| A-share Kanchi Dividend Review Monitor | - | - | - |
+| A-share Macro Regime Detector | - | - | - |
+| A-share Economic Calendar | - | - | - |
+| A-share News Reaction Failure Analyzer | - | - | - |
+| A-share Contrarian Setup Gate | - | - | - |
+| A-share Institutional Flow Tracker | - | - | - |
+| A-share Global Signal | - | - | - |
+| A-share Futures Crowding Detector | - | - | - |
+| A-share ETF Options Assistant | - | - | - |
+| A-share ETF Rotation Ranker | - | - | - |
 
 「-」は不要を意味します。「必須」はそのプロバイダーなしでは実行できないこと、「推奨」は代替手段があるものの優先される経路であること、「任意」は機能強化にのみ使用することを意味します。

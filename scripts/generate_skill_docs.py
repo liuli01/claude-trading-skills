@@ -213,6 +213,24 @@ def _slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def _norm_key(name: str) -> str:
+    """Separator-insensitive comparison key for catalog dedup.
+
+    Handles title variants like "A-share Market Gate" vs slug "ashare-market-gate"
+    and "Stockbee 20% Study" vs slug "stockbee-20pct-study".
+    """
+    return re.sub(r"[^a-z0-9]+", "", name.lower().replace("%", "pct"))
+
+
+def _index_display_names(index_path: Path) -> dict[str, str]:
+    """skills-index.yaml → {skill_id: display_name}，矩阵行命名以索引为准。"""
+    import yaml  # 延迟导入：文档生成器本身不依赖 PyYAML 的路径仍可无 yaml 运行
+    if not index_path.exists():
+        return {}
+    doc = yaml.safe_load(index_path.read_text(encoding="utf-8"))
+    return {s["id"]: s.get("display_name", "") for s in doc.get("skills", [])}
+
+
 # ---------------------------------------------------------------------------
 # CLI usage examples from CLAUDE.md
 # ---------------------------------------------------------------------------
@@ -1051,16 +1069,16 @@ _SLUG_RE = re.compile(r"/(?:en|ja)/skills/([\w-]+)/")
 
 
 def _extract_catalog_slugs(text: str) -> set[str]:
-    """Extract all skill slugs from catalog links and bold names."""
+    """Extract normalized skill keys from catalog links and bold names."""
     slugs: set[str] = set()
 
     # From links like [Name](/en/skills/slug/) or [Name](/ja/skills/slug/)
     for match in _SLUG_RE.finditer(text):
-        slugs.add(match.group(1))
+        slugs.add(_norm_key(match.group(1)))
 
     # From bold names in table rows: | **Name** | ... |
     for match in re.finditer(r"\|\s*\*\*([^*]+)\*\*", text):
-        slugs.add(_slugify(match.group(1)))
+        slugs.add(_norm_key(match.group(1)))
 
     # From non-linked, non-bold names in table data rows (e.g., "| Name | ...")
     # Skip header rows that contain "Skill" or "スキル"
@@ -1079,9 +1097,9 @@ def _extract_catalog_slugs(text: str) -> set[str]:
         # Already covered by bold or link patterns
         if "**" in name_col or "[" in name_col:
             continue
-        slug = _slugify(name_col)
-        if slug:
-            slugs.add(slug)
+        key = _norm_key(name_col)
+        if key:
+            slugs.add(key)
 
     return slugs
 
@@ -1172,13 +1190,15 @@ def update_catalog_api_matrix(
                     break
 
         # Collect new rows
+        display_names = _index_display_names(
+            catalog_path.parents[2] / "skills-index.yaml"
+        )
         new_rows: list[str] = []
         for skill_name, _skill_data, api_info in all_skills:
-            slug = _slugify(skill_name)
-            if slug in existing_slugs:
+            title = display_names.get(skill_name) or _title_case(skill_name)
+            # 目录 id 与 display_name 都可能出现在矩阵行里，两者都参与去重
+            if _norm_key(skill_name) in existing_slugs or _norm_key(title) in existing_slugs:
                 continue
-
-            title = _title_case(skill_name)
 
             if lang == "en":
                 fmp, finviz, alpaca = _api_status_en(api_info)

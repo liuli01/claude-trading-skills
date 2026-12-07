@@ -98,8 +98,19 @@ winsound wsgiref xml xmlrpc zipapp zipfile zipimport zlib zoneinfo
 )
 
 # Third-party top-level import name -> distribution package name.
+# Repo-local modules owned outside skills/ (the A-share local toolchain).
+# Skills may import these without declaring them as pip dependencies; they are
+# first-party code for dependency-policy purposes (issue #330 only governs
+# third-party packages).
+REPO_LOCAL_MODULES = {
+    "data_layer",  # scripts/ashare/data_layer.py
+    "screen_momentum",  # scripts/ashare/screen_momentum.py
+    "a_share_quote",  # scripts/a_share_quote.py
+}
+
 IMPORT_TO_DIST = {
     "requests": "requests",
+    "akshare": "akshare",
     "curl_cffi": "curl-cffi",
     "yfinance": "yfinance",
     "pandas": "pandas",
@@ -620,7 +631,7 @@ def scan_skill_imports(skill_dir: Path) -> tuple[set[str], set[str], dict[str, b
     (e.g. ``fmp_client.py``'s ``import yfinance``) are detected.
     """
     scripts_dir = skill_dir / "scripts"
-    first_party = _first_party_modules(scripts_dir)
+    first_party = _first_party_modules(scripts_dir) | REPO_LOCAL_MODULES
     third_party: set[str] = set()
     dynamic: set[str] = set()
     modes: dict[str, list[bool]] = {}
