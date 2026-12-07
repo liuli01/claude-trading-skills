@@ -10,7 +10,7 @@ permalink: /en/skill-catalog/
 # Skill Catalog
 {: .no_toc }
 
-A comprehensive catalog of all 74 Claude Trading Skills organized by category. Badge indicators show API requirements at a glance.
+A comprehensive catalog of all 103 Claude Trading Skills organized by category. Badge indicators show API requirements at a glance.
 {: .fs-6 .fw-300 }
 
 > Use English skill names ("CANSLIM", "VCP", "FinViz", etc.) for best search results on this page.
@@ -46,6 +46,35 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 
 | Skill | Operational role | Standalone rationale |
 |---|---|---|
+| `ashare-breadth` | `workflow_step` | — |
+| `ashare-breakout-planner` | `workflow_step` | — |
+| `ashare-canslim-lite` | `workflow_step` | — |
+| `ashare-contrarian-gate` | `workflow_step` | — |
+| `ashare-dividend-growth-pullback` | `workflow_step` | — |
+| `ashare-dividend-screener` | `research_only` | — |
+| `ashare-downtrend-duration` | `research_only` | — |
+| `ashare-earnings-calendar` | `standalone` | None |
+| `ashare-earnings-reaction` | `workflow_step` | — |
+| `ashare-economic-calendar` | `standalone` | None |
+| `ashare-episodic-pivot` | `workflow_step` | — |
+| `ashare-etf-rotation` | `workflow_step` | — |
+| `ashare-futures-crowding` | `workflow_step` | — |
+| `ashare-global-signal` | `standalone` | None |
+| `ashare-institutional-flow` | `standalone` | None |
+| `ashare-kanchi-dividend-review-monitor` | `workflow_step` | — |
+| `ashare-kanchi-dividend-sop` | `workflow_step` | — |
+| `ashare-macro-regime` | `workflow_step` | — |
+| `ashare-market-gate` | `workflow_step` | — |
+| `ashare-market-top-detector` | `workflow_step` | — |
+| `ashare-mover-study` | `workflow_step` | — |
+| `ashare-news-reaction-failure` | `workflow_step` | — |
+| `ashare-options-assistant` | `standalone` | None |
+| `ashare-pair-trade` | `standalone` | Screens and analyzes A-share pair-trade candidates as a self-contained tool. |
+| `ashare-pead-lite` | `workflow_step` | — |
+| `ashare-position-sizer` | `workflow_step` | — |
+| `ashare-stockbee-signals` | `workflow_step` | — |
+| `ashare-theme-detector` | `workflow_step` | — |
+| `ashare-vcp` | `workflow_step` | — |
 | `backtest-expert` | `workflow_step` | — |
 | `breadth-chart-analyst` | `standalone` | Directly analyzes user-supplied breadth charts without a workflow handoff. |
 | `breakout-trade-planner` | `workflow_step` | — |
@@ -129,8 +158,13 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | Skill | Description | API Requirements |
 |-------|-------------|-----------------|
 | **[CANSLIM Screener]({{ '/en/skills/canslim-screener/' | relative_url }})** | Full 7-component CANSLIM growth stock scoring (C, A, N, S, L, I, M). Composite 0-100 ratings with bear market protection. Phase 3 implements 100% of O'Neil's methodology | <span class="badge badge-api">FMP Required</span> |
+| **[A-share CANSLIM Lite]({{ '/en/skills/ashare-canslim-lite/' | relative_url }})** | A-share CANSLIM-lite: akshare earnings reports score C/A earnings growth, N distance from 52-week high, S turnover, L 120-day relative strength; the market gate drives M with a forced grade downgrade on HIGH/SEVERE. I (institutional) not scored. Beta | <span class="badge badge-free">No API</span> |
 | **[VCP Screener]({{ '/en/skills/vcp-screener/' | relative_url }})** | Detects Mark Minervini's Volatility Contraction Pattern. 3-phase pipeline: Pre-filter, Trend Template, VCP Detection with pivot points and trade setups | <span class="badge badge-api">FMP Required</span> |
+| **[A-share VCP Screener]({{ '/en/skills/ashare-vcp/' | relative_url }})** | A-share VCP screener: Minervini trend template plus volatility-contraction detection (shrinking pullbacks, volume dry-up) on local daily bars, with pivots, proximity, and a near-miss list. Beta | <span class="badge badge-free">No API</span> |
 | **[Stockbee Momentum Burst Screener]({{ '/en/skills/stockbee-momentum-burst-screener/' | relative_url }})** | Stockbee-style short-term momentum burst screening: 4% breakout, dollar breakout, and range-expansion triggers scored 0-100 (A/B/Watch) with setup-quality and risk-distance filters. Candidate generation only — routes survivors to technical-analyst and position-sizer | <span class="badge badge-api">FMP Required</span> <span class="badge badge-optional">Local JSON Optional</span> |
+| **[A-share Stockbee Signals]({{ '/en/skills/ashare-stockbee-signals/' | relative_url }})** | A-share Stockbee signals: momentum burst (4% breakout / body breakout / range expansion) + exhaustion hammer (undercut-reclaim), with market-gate awareness (SEVERE downgrades, HIGH warns). Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Earnings Reaction Analyzer]({{ '/en/skills/ashare-earnings-reaction/' | relative_url }})** | A-share post-earnings reaction scoring: gap 25%, pre-earnings trend 30%, volume expansion 20%, MA200 15%, MA50 10%; A/B/C/D grades. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Episodic Pivot Screener]({{ '/en/skills/ashare-episodic-pivot/' | relative_url }})** | A-share episodic pivot screener: gap-up >=3%, volume >=2.5x, tight prior base; five-factor scoring for event-driven breakout days. Beta | <span class="badge badge-free">No API</span> |
 | **[Stockbee Exhaustion Hammer Screener]({{ '/en/skills/stockbee-exhaustion-hammer-screener/' | relative_url }})** | Stockbee-style selling-exhaustion hammer screening for liquid stocks with prior momentum, pullback depth, undercut/reclaim behavior, long lower-wick reversal geometry, and risk-distance filters. Candidate generation only | <span class="badge badge-api">FMP Required</span> <span class="badge badge-optional">Local JSON Optional</span> |
 | **[Finviz Screener]({{ '/en/skills/finviz-screener/' | relative_url }})** | Translates natural language (Japanese/English) into FinViz filter URLs. 500+ filter codes across fundamentals, technicals, and descriptives. **Theme cross-screening** (30+ themes × 268 sub-themes) for narrative-based searches like "AI × Logistics" or "Data Centers × Power". Opens results in Chrome | <span class="badge badge-optional">FINVIZ Optional</span> |
 | **Value Dividend Screener** | Multi-phase dividend stock screening: value characteristics (P/E, P/B), income (yield), growth (3-year trends), sustainability, and quality scoring | <span class="badge badge-api">FMP Required</span> <span class="badge badge-optional">FINVIZ Recommended</span> |
@@ -138,6 +172,7 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | **Dividend Growth Pullback Screener** | Finds dividend growth stocks (12%+ annual growth, 1.5%+ yield) at oversold technical levels (RSI <= 40). Two-stage FINVIZ + FMP pipeline | <span class="badge badge-api">FMP Required</span> <span class="badge badge-optional">FINVIZ Recommended</span> |
 | **Earnings Trade Analyzer** | Scores post-earnings stocks using 5 weighted factors: Gap Size (25%), Pre-Earnings Trend (30%), Volume Trend (20%), MA200 Position (15%), MA50 Position (10%). A/B/C/D grades | <span class="badge badge-api">FMP Required</span> |
 | **PEAD Screener** | Screens for Post-Earnings Announcement Drift patterns using weekly candle analysis. Stage-based monitoring: MONITORING, SIGNAL_READY, BREAKOUT, EXPIRED | <span class="badge badge-api">FMP Required</span> |
+| **[A-share PEAD Lite]({{ '/en/skills/ashare-pead-lite/' | relative_url }})** | A-share post-earnings drift: announcement-date events from akshare earnings reports, reaction filtering (1%-13%), MONITORING/PULLBACK/BREAKOUT/EXPIRED stage machine and surprise/reaction/drift/structure scoring. Beta | <span class="badge badge-free">No API</span> |
 | **FTD Detector** | Detects Follow-Through Day signals for market bottom confirmation using William O'Neil's methodology. Dual-index tracking with quality scoring (0-100) | <span class="badge badge-api">FMP Required</span> |
 | **Institutional Flow Tracker** | Tracks institutional ownership changes using 13F SEC filings. Tier-based quality framework weights superinvestors (Berkshire, Baupost) higher than index funds | <span class="badge badge-api">FMP Required</span> |
 
@@ -159,10 +194,20 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | **Market Top Detector** | Detects market top probability using O'Neil Distribution Days, Minervini Leading Stock Deterioration, and Defensive Rotation. 6-component tactical timing system | <span class="badge badge-api">FMP Required</span> |
 | **[IBD Distribution Day Monitor]({{ '/en/skills/ibd-distribution-day-monitor/' | relative_url }})** | Daily IBD Distribution Day detection for QQQ/SPY with 25-session expiration and 5% invalidation. Risk classification (NORMAL/CAUTION/HIGH/SEVERE) and TQQQ/QQQ exposure recommendation | <span class="badge badge-api">FMP Required</span> |
 | **[Downtrend Duration Analyzer]({{ '/en/skills/downtrend-duration-analyzer/' | relative_url }})** | Analyzes historical downtrend durations (peak-to-trough) and generates interactive HTML histograms segmented by sector and market cap | <span class="badge badge-api">FMP Required</span> |
+| **[A-share Downtrend Duration]({{ '/en/skills/ashare-downtrend-duration/' | relative_url }})** | A-share downtrend duration analysis: rolling-window peak/trough correction segments (depth>=5%, >=3 sessions) with duration distribution by market-cap tier. Beta | <span class="badge badge-free">No API</span> |
 | **[COT Contrarian Detector]({{ '/en/skills/cot-contrarian-detector/' | relative_url }})** | Detects crowded large-speculator positioning across 65 CFTC futures markets via COT Index (3-year/26-week), implementing step 1 of Jason Shapiro's contrarian methodology | <span class="badge badge-api">FMP Required</span> |
 | **[News Reaction Failure Analyzer]({{ '/en/skills/news-reaction-failure-analyzer/' | relative_url }})** | Judges whether a crowded market failed to react to favorable news via a Monte-Carlo-verified drift-significance test, implementing step 2 of Jason Shapiro's contrarian methodology | <span class="badge badge-api">FMP Required</span> |
 | **[Contrarian Setup Gate]({{ '/en/skills/contrarian-setup-gate/' | relative_url }})** | Synthesizes crowding, news-failure, and price-action verdicts into one setup_status via a fail-closed precedence state machine, implementing the decision center of Jason Shapiro's contrarian methodology. Beta. Pure offline calculation | <span class="badge badge-free">No API</span> |
 | **[Crypto Regime Analyzer]({{ '/en/skills/crypto-regime-analyzer/' | relative_url }})** | Quantifies crypto market regime health from six components using free, keyless public data, with an offline snapshot fallback | <span class="badge badge-free">No API</span> |
+| **[A-share Market Gate]({{ '/en/skills/ashare-market-gate/' | relative_url }})** | A-share market gate: IBD distribution-day monitoring + O'Neil FTD detection on SSE Composite / ChiNext / STAR 50. NORMAL/CAUTION/HIGH/SEVERE level with new-position cap. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Market Top Detector]({{ '/en/skills/ashare-market-top-detector/' | relative_url }})** | A-share market top risk composite: gate level + breadth + style rotation + distribution days -> LOW/MEDIUM/HIGH/EXTREME with position advice. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Macro Regime Detector]({{ '/en/skills/ashare-macro-regime/' | relative_url }})** | A-share macro regime voting on CSI300 trend, size, growth-value, 10Y yield, term spread and turnover -> RISK_ON/NEUTRAL/RISK_OFF with style guidance. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share News Reaction Failure Analyzer]({{ '/en/skills/ashare-news-reaction-failure/' | relative_url }})** | A-share good-news-fails-to-lift detector: earnings announcements as events, pre-event run-up as crowding proxy, underreaction versus CSI300. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Institutional Flow Tracker]({{ '/en/skills/ashare-institutional-flow/' | relative_url }})** | A-share institutional flow: dragon-tiger seat net buying + quarterly institutional ownership change + shareholder-count concentration -> STRONG/NEUTRAL/WEAK. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Global Signal]({{ '/en/skills/ashare-global-signal/' | relative_url }})** | Pre-open overseas signal for A-shares: US overnight (Dow/S&P/Nasdaq) plus Japan/Korea/Taiwan morning moves -> RISK_ON/SOFT_OFF/RISK_OFF/PANIC/SELL_BIAS/CAUTIOUS/NEUTRAL. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Futures Crowding Detector]({{ '/en/skills/ashare-futures-crowding/' | relative_url }})** | A-share index-futures crowding proxy for COT: IF/IC/IH/IM open-interest percentile, basis and QVIX percentile -> EXTREME_FEAR/CROWDED_SHORT/CROWDED_LONG/NEUTRAL. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share ETF Rotation Ranker]({{ '/en/skills/ashare-etf-rotation/' | relative_url }})** | A-share ETF rotation ranker across 23 broad/sector/style/bond/gold/cross-border ETFs: 20/60/120-day returns, excess vs CSI300, MA trends, LEADING/EMERGING/FADING/WEAK and offensive/defensive regime. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Breadth Dashboard]({{ '/en/skills/ashare-breadth/' | relative_url }})** | A-share breadth dashboard: MA20/50/200 participation, advance-decline ratio and 52-week new highs/lows from local daily bars, with a 0-100 breadth score (STRONG/NEUTRAL/WEAK/PANIC) and a market-gate cross-check. Beta | <span class="badge badge-free">No API</span> |
 
 ---
 
@@ -171,13 +216,16 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | Skill | Description | API Requirements |
 |-------|-------------|-----------------|
 | **[Theme Detector]({{ '/en/skills/theme-detector/' | relative_url }})** | Detects trending bullish and bearish market themes with 3-dimensional scoring: Theme Heat (0-100), Lifecycle Maturity, and Confidence. 14+ cross-sector themes | <span class="badge badge-optional">FMP Optional</span> <span class="badge badge-optional">FINVIZ Recommended</span> |
+| **[A-share Theme Detector]({{ '/en/skills/ashare-theme-detector/' | relative_url }})** | A-share theme strength ranking from a curated theme roster and local daily bars: 20/60-day median returns plus MA50 breadth, LEADING/EMERGING/FADING/WEAK signals and theme leaders. Beta | <span class="badge badge-free">No API</span> |
 | **[Scenario Analyzer]({{ '/en/skills/scenario-analyzer/' | relative_url }})** | Builds 18-month scenario projections from news headlines. Dual-agent architecture with 1st/2nd/3rd order effects and recommended tickers | <span class="badge badge-free">No API</span> |
 | **[Backtest Expert]({{ '/en/skills/backtest-expert/' | relative_url }})** | Professional-grade strategy validation framework with hypothesis definition, parameter robustness checks, walk-forward testing, and failure post-mortems | <span class="badge badge-free">No API</span> |
 | **[manifoldbt Backtester]({{ '/en/skills/manifoldbt-backtester/' | relative_url }})** | Runs a declarative strategy spec over OHLCV bars with the manifoldbt Rust engine and emits the eight inputs backtest-expert scores | <span class="badge badge-free">No API</span> |
 | **[MT5 Robot Tester]({{ '/en/skills/mt5-robot-tester/' | relative_url }})** | Batch-tests local MetaTrader 5 Expert Advisors through a resumable three-round pipeline with fail-closed file handling, deterministic gates, and cross-run learnings. Requires Windows, MT5, EA files, and broker tick data | <span class="badge badge-free">No API</span> |
 | **[Stockbee 20% Study]({{ '/en/skills/stockbee-20pct-study/' | relative_url }})** | Builds a daily +20%/-20% mover model book, classifies catalyst and chart context, updates forward outcomes, and mines cohorts for research prompts. Study workflow only — not a buy/sell signal service | <span class="badge badge-api">FMP Required</span> <span class="badge badge-optional">Local JSON Optional</span> |
+| **[A-share Limit-Up Mover Study]({{ '/en/skills/ashare-mover-study/' | relative_url }})** | A-share limit-up mover study: board-specific limit-up detection (10%/20%/30%) over a trailing window, with next-day gap, next-day return and 5-day outcomes aggregated by board and market-cap tier. Study workflow only. Beta | <span class="badge badge-free">No API</span> |
 | **Options Strategy Advisor** | Educational options tool using Black-Scholes pricing. Calculates Greeks (Delta, Gamma, Theta, Vega, Rho), supports 17+ strategies, P/L simulation | <span class="badge badge-optional">FMP Optional</span> |
 | **Pair Trade Screener** | Statistical arbitrage via cointegration testing. Calculates hedge ratios, mean-reversion speed (half-life), and z-score entry/exit signals | <span class="badge badge-api">FMP Required</span> |
+| **[A-share Pair Trade Screener]({{ '/en/skills/ashare-pair-trade/' | relative_url }})** | A-share pair-trade screener: log-price correlation, simplified ADF cointegration, spread z-score and half-life across a liquid pool, with LONG_SPREAD/SHORT_SPREAD signals and single-pair analysis. Beta | <span class="badge badge-free">No API</span> |
 | **Stanley Druckenmiller Investment** | Encodes Druckenmiller's macro positioning philosophy: liquidity analysis, asymmetric risk/reward, conviction sizing, and loss-cutting discipline | <span class="badge badge-free">No API</span> |
 | **Strategy Pivot Designer** | Detects backtest stagnation and generates structurally different pivot proposals. 4 deterministic triggers, 3 pivot techniques across 8 strategy archetypes | <span class="badge badge-free">No API</span> |
 
@@ -195,10 +243,16 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | **[Position Sizer]({{ '/en/skills/position-sizer/' | relative_url }})** | Risk-based position sizing using Fixed Fractional, ATR-based, and Kelly Criterion methods. Portfolio constraints (max position %, max sector %). Works offline | <span class="badge badge-free">No API</span> |
 | **[Futures Position Sizer]({{ '/en/skills/futures-position-sizer/' | relative_url }})** | Contract-based futures position sizing from direction/entry/stop using a verified 23-market contract-spec table (multiplier, tick size, tick value). Explicit flags or contrarian-setup-gate READY_FOR_PLAN handoff. Beta. Works offline | <span class="badge badge-free">No API</span> |
 | **[Breakout Trade Planner]({{ '/en/skills/breakout-trade-planner/' | relative_url }})** | Generates Minervini-style breakout trade plans from VCP screener output. Worst-case entry Gate, stop-limit bracket templates (pre_place / post_confirm), portfolio heat management | <span class="badge badge-free">No API</span> |
+| **[A-share Breakout Trade Planner]({{ '/en/skills/ashare-breakout-planner/' | relative_url }})** | A-share breakout planner from VCP output: entry, stop, 2R/3R, lot-rounded shares capped by the gate position limit, with T+1 notes. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Position Sizer]({{ '/en/skills/ashare-position-sizer/' | relative_url }})** | A-share position sizing: lot rounding, position caps, 10/20/30% board limit prices, commission/stamp-duty/transfer-fee estimates. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Contrarian Setup Gate]({{ '/en/skills/ashare-contrarian-gate/' | relative_url }})** | A-share contrarian gate turning news-failure signals plus post-event price action into READY/WATCH/REJECT. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share ETF Options Assistant]({{ '/en/skills/ashare-options-assistant/' | relative_url }})** | A-share ETF options assistant: QVIX implied-volatility regime across five indices plus 50ETF ATM straddle cost and breakevens via put-call parity. Beta | <span class="badge badge-free">No API</span> |
 | **[Parabolic Short Trade Planner]({{ '/en/skills/parabolic-short-trade-planner/' | relative_url }})** | Daily Parabolic Short screener (5-factor weighted score) plus pre-market plan generator that emits three conditional triggers per candidate (5-min ORL break, first red 5-min, VWAP fail). Alpaca ETB-only short check via `requests` (no SDK), SEC Rule 201 SSR tracker, blocking vs advisory manual confirmation reasons | <span class="badge badge-api">FMP Required</span> <span class="badge badge-optional">Alpaca Optional</span> |
 | **[Exposure Coach]({{ '/en/skills/exposure-coach/' | relative_url }})** | Synthesizes outputs from breadth, regime, top-risk, and flow skills into a one-page Market Posture summary with net exposure ceiling (0-100%), growth-vs-value bias, and NEW_ENTRY_ALLOWED / REDUCE_ONLY / CASH_PRIORITY recommendation | <span class="badge badge-free">No API</span> |
 | **[US Stock Analysis]({{ '/en/skills/us-stock-analysis/' | relative_url }})** | Comprehensive US equity research: fundamentals, technicals, peer comparisons, and structured investment memos with bull/bear cases | <span class="badge badge-free">No API</span> |
 | **Earnings Calendar** | Fetches upcoming earnings announcements via FMP API. Focuses on mid-cap+ companies (>$2B market cap), organized by date and timing (BMO/AMC) | <span class="badge badge-api">FMP Required</span> |
+| **[A-share Earnings Calendar]({{ '/en/skills/ashare-earnings-calendar/' | relative_url }})** | A-share earnings calendar: cninfo per-stock booking/change/actual disclosure dates for annual and interim reports, statutory deadlines for quarterly periods. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Economic Calendar]({{ '/en/skills/ashare-economic-calendar/' | relative_url }})** | A-share macro calendar with conventional release schedule (PMI, CPI/PPI, trade, credit, activity data, LPR, GDP), weekend shifting and optional latest values. Beta | <span class="badge badge-free">No API</span> |
 | **Economic Calendar Fetcher** | Fetches economic events (FOMC, NFP, CPI, GDP) for 7-90 days via FMP API. Impact assessment (High/Medium/Low) with market implications analysis | <span class="badge badge-api">FMP Required</span> |
 | **[FXMacroData Calendar]({{ '/en/skills/fxmacrodata-calendar/' | relative_url }})** | Fetches official-source macro release-calendar events using FXMacroData for trade planning and event-risk filters. Public USD calendar rows work without a key. Beta | <span class="badge badge-free">No API</span> <span class="badge badge-optional">FXMacroData Key Optional</span> |
 | **[Pre-Trade Discipline Gate]({{ '/en/skills/pre-trade-discipline-gate/' | relative_url }})** | Applies a deterministic pre-trade checklist and fail-closed decision gate before a planned order can proceed | <span class="badge badge-free">No API</span> |
@@ -212,6 +266,10 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | **Kanchi Dividend SOP** | Converts Kanchi-style 5-step dividend investing into a repeatable US-stock workflow. Screening, quality checks, valuation mapping, profit filters, pullback entry planning | <span class="badge badge-optional">FMP Recommended</span> |
 | **Kanchi Dividend Review Monitor** | Forced-review anomaly detection for T1-T5 triggers with deterministic OK/WARN/REVIEW outputs. Local rule-engine script with unit tests for trigger boundaries | <span class="badge badge-optional">FMP Recommended</span> |
 | **Kanchi Dividend US Tax Accounting** | US dividend tax classification and account-location workflow. Qualified vs ordinary assumptions, holding-period checks, and account placement tradeoffs | <span class="badge badge-free">No API</span> |
+| **[A-share Dividend Screener]({{ '/en/skills/ashare-dividend-screener/' | relative_url }})** | A-share dividend screener: akshare dividend-history verified consecutive payouts and yield screening (default streak >=3 years, yield >=2%), A/B/C grading with market-gate header. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Dividend Growth Pullback Screener]({{ '/en/skills/ashare-dividend-growth-pullback/' | relative_url }})** | A-share dividend growth pullback: 2-year dividend CAGR, yield and RSI pullback filters with growth/yield/pullback scoring. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Kanchi Dividend SOP]({{ '/en/skills/ashare-kanchi-dividend-sop/' | relative_url }})** | A-share Kanchi five-step dividend SOP: yield gate, sustainability, quality, valuation and pullback buy price with PASS/WAIT_ENTRY/REVIEW/REJECT tiers. Beta | <span class="badge badge-free">No API</span> |
+| **[A-share Kanchi Dividend Review Monitor]({{ '/en/skills/ashare-kanchi-dividend-review-monitor/' | relative_url }})** | A-share Kanchi review monitor: T1 dividend cut / T2 yield too low / T3 quality deterioration / T4 price breakdown / T5 disclosure missing -> OK/WARN/REVIEW queue. Beta | <span class="badge badge-free">No API</span> |
 
 ---
 
@@ -379,5 +437,34 @@ A comprehensive catalog of all 74 Claude Trading Skills organized by category. B
 | Value Dividend Screener | Required | Recommended | -- |
 | VCP Screener | Required | -- | -- |
 | Weekly Performance Digest | -- | -- | -- |
+| A-share Market Gate | -- | -- | -- |
+| A-share Stockbee Signals | -- | -- | -- |
+| A-share Downtrend Duration | -- | -- | -- |
+| A-share Dividend Screener | -- | -- | -- |
+| A-share CANSLIM Lite | -- | -- | -- |
+| A-share Pair Trade Screener | -- | -- | -- |
+| A-share Theme Detector | -- | -- | -- |
+| A-share PEAD Lite | -- | -- | -- |
+| A-share Limit-Up Mover Study | -- | -- | -- |
+| A-share VCP Screener | -- | -- | -- |
+| A-share Breadth Dashboard | -- | -- | -- |
+| A-share Breakout Trade Planner | -- | -- | -- |
+| A-share Dividend Growth Pullback Screener | -- | -- | -- |
+| A-share Earnings Calendar | -- | -- | -- |
+| A-share Earnings Reaction Analyzer | -- | -- | -- |
+| A-share Episodic Pivot Screener | -- | -- | -- |
+| A-share Market Top Detector | -- | -- | -- |
+| A-share Position Sizer | -- | -- | -- |
+| A-share Contrarian Setup Gate | -- | -- | -- |
+| A-share Kanchi Dividend Review Monitor | -- | -- | -- |
+| A-share Kanchi Dividend SOP | -- | -- | -- |
+| A-share Macro Regime Detector | -- | -- | -- |
+| A-share News Reaction Failure Analyzer | -- | -- | -- |
+| A-share Economic Calendar | -- | -- | -- |
+| A-share Futures Crowding Detector | -- | -- | -- |
+| A-share Institutional Flow Tracker | -- | -- | -- |
+| A-share ETF Options Assistant | -- | -- | -- |
+| A-share ETF Rotation Ranker | -- | -- | -- |
+| A-share Global Signal | -- | -- | -- |
 
 "--" means not required. "Required" means the skill cannot run without that provider; "Recommended" means the provider is the preferred path but a fallback exists; "Optional" means it only enhances functionality.

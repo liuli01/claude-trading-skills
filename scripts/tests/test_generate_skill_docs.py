@@ -993,14 +993,15 @@ class TestExtractCatalogSlugs:
     def test_extracts_linked_slugs(self):
         text = "| [Name](/en/skills/my-skill/) | desc |\n| [Other](/ja/skills/other-one/) | x |"
         slugs = _extract_catalog_slugs(text)
-        assert "my-skill" in slugs
-        assert "other-one" in slugs
+        # 返回 _norm_key 归一化后的比较键（分隔符不敏感）
+        assert "myskill" in slugs
+        assert "otherone" in slugs
 
     def test_extracts_bold_names(self):
         text = "| **Theme Detector** | desc | badge |\n| **VCP Screener** | desc | badge |"
         slugs = _extract_catalog_slugs(text)
-        assert "theme-detector" in slugs
-        assert "vcp-screener" in slugs
+        assert "themedetector" in slugs
+        assert "vcpscreener" in slugs
 
 
 class TestUpdateCatalogApiMatrix:
@@ -1078,6 +1079,31 @@ class TestUpdateCatalogApiMatrix:
         content = catalog.read_text(encoding="utf-8")
         # Should still have exactly one "Existing Skill" row
         assert content.count("Existing Skill") == 1
+
+    def test_display_name_alias_prevents_duplicate_matrix_row(self, tmp_path):
+        """目录 id 与 display_name 词数不同时（ashare-pair-trade / A-share Pair Trade
+        Screener），第二次运行不得重复插入矩阵行。"""
+        docs_dir = tmp_path / "docs"
+        catalog = self._make_en_catalog(docs_dir)
+        (tmp_path / "skills-index.yaml").write_text(
+            textwrap.dedent("""\
+            skills:
+            - id: ashare-pair-trade
+              display_name: A-share Pair Trade Screener
+            """),
+            encoding="utf-8",
+        )
+        all_skills = [
+            (
+                "ashare-pair-trade",
+                {"frontmatter": {"name": "ashare-pair-trade", "description": "d"}},
+                {"fmp": "❌ Not used", "finviz": "❌ Not used", "alpaca": "❌ Not used"},
+            ),
+        ]
+        update_catalog_api_matrix(docs_dir, all_skills)
+        update_catalog_api_matrix(docs_dir, all_skills)
+        content = catalog.read_text(encoding="utf-8")
+        assert content.count("A-share Pair Trade Screener") == 1
 
     def test_ja_inserts_before_aggregate_row(self, tmp_path):
         docs_dir = tmp_path / "docs"

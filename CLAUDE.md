@@ -231,6 +231,35 @@ The table below is **auto-generated** from `skills-index.yaml` by `scripts/gener
 
 | Skill | FMP API | FINVIZ Elite | Alpaca | Notes |
 |-------|---------|--------------|--------|-------|
+| **A-share Breadth Dashboard** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache; no API key |
+| **A-share Breakout Trade Planner** | ❌ Not used | ❌ Not used | ❌ Not used | Runs offline on local VCP report JSON; no API key |
+| **A-share CANSLIM Lite** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare earnings reports plus local data_layer snapshot and daily bars; no API key |
+| **A-share Contrarian Setup Gate** | ❌ Not used | ❌ Not used | ❌ Not used | Runs offline on failure report JSON plus local daily bars; no API key |
+| **A-share Dividend Growth Pullback Screener** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare dividend detail endpoint plus local daily bars; no API key |
+| **A-share Dividend Screener** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare dividend detail endpoint plus local data_layer snapshot; no API key |
+| **A-share Downtrend Duration** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache; no API key |
+| **A-share ETF Options Assistant** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare QVIX series and 50ETF option chain; no API key |
+| **A-share ETF Rotation Ranker** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare Sina ETF daily history and Tencent realtime snapshots; no API key |
+| **A-share Earnings Calendar** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare cninfo disclosure endpoint; no API key |
+| **A-share Earnings Reaction Analyzer** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare earnings reports plus local data_layer daily bars; no API key |
+| **A-share Economic Calendar** | ❌ Not used | ❌ Not used | ❌ Not used | Rule-based schedule; optional akshare macro indicators for latest values; no API key |
+| **A-share Episodic Pivot Screener** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache; no API key |
+| **A-share Futures Crowding Detector** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare index futures, spot indices and QVIX series; no API key |
+| **A-share Global Signal** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare Sina US index and global (Japan/Korea/Taiwan) history; no API key |
+| **A-share Institutional Flow Tracker** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare dragon-tiger list, institutional holdings and shareholder counts; no API key |
+| **A-share Kanchi Dividend Review Monitor** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare dividend detail and earnings reports plus local snapshot; no API key |
+| **A-share Kanchi Dividend SOP** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare dividend detail, earnings reports and local snapshot/bars; no API key |
+| **A-share Limit-Up Mover Study** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache; no API key |
+| **A-share Macro Regime Detector** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare index daily bars and China government bond yields; no API key |
+| **A-share Market Gate** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare index daily bars (Tencent primary, Eastmoney fallback); no API key |
+| **A-share Market Top Detector** | ❌ Not used | ❌ Not used | ❌ Not used | Runs offline on generated gate/breadth/theme report JSON; no API key |
+| **A-share News Reaction Failure Analyzer** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare earnings reports, index and local daily bars; no API key |
+| **A-share PEAD Lite** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare earnings reports and local data_layer daily bars; no API key |
+| **A-share Pair Trade Screener** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache; no API key |
+| **A-share Position Sizer** | ❌ Not used | ❌ Not used | ❌ Not used | Pure calculation; works offline without any API key |
+| **A-share Stockbee Signals** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache (Tencent snapshot + EM/TX bars); no API key |
+| **A-share Theme Detector** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache plus a curated theme roster; no API key |
+| **A-share VCP Screener** | ❌ Not used | ❌ Not used | ❌ Not used | Free akshare daily bars via local data_layer cache; no API key |
 | **Backtest Expert** | ❌ Not used | ❌ Not used | ❌ Not used | User provides strategy parameters |
 | **Breadth Chart Analyst** | ❌ Not used | ❌ Not used | ❌ Not used | Chart screenshot input |
 | **Breakout Trade Planner** | ❌ Not used | ❌ Not used | ❌ Not used | Consumes VCP screener output; pure calculation + Alpaca order templates |

@@ -175,6 +175,14 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Breadth Dashboard** (`ashare-breadth`) | A-share breadth dashboard computing MA20/50/200 participation, advance-decline ratio, and 52-week new highs/lows from local daily bars, with a 0-100 breadth score (STRONG/NEUTRAL/WEAK/PANIC) and a cross-check against the market gate. | `akshare` **required** | workflow_step | beta |
+| **A-share Downtrend Duration** (`ashare-downtrend-duration`) | A-share downtrend duration analysis using rolling-window peak/trough detection of correction segments, with duration distribution grouped by market-cap tier. | `akshare` **required** | research_only | beta |
+| **A-share Futures Crowding Detector** (`ashare-futures-crowding`) | A-share index-futures crowding proxy for COT: IF/IC/IH/IM open-interest percentile, basis and QVIX percentile into EXTREME_FEAR/CROWDED_SHORT/CROWDED_LONG/NEUTRAL. | `akshare` **required** | workflow_step | beta |
+| **A-share Global Signal** (`ashare-global-signal`) | Pre-open overseas signal for A-shares: US overnight (Dow/S&P/Nasdaq) plus Japan/Korea/Taiwan morning moves synthesized into RISK_ON/SOFT_OFF/RISK_OFF/PANIC/SELL_BIAS/CAUTIOUS/NEUTRAL. | `akshare` **required** | standalone | beta |
+| **A-share Macro Regime Detector** (`ashare-macro-regime`) | A-share macro regime detector voting on six factors (CSI300 trend, size, growth-value, 10Y yield, term spread, turnover) to emit RISK_ON/NEUTRAL/RISK_OFF with style guidance. | `akshare` **required** | workflow_step | beta |
+| **A-share Market Gate** (`ashare-market-gate`) | A-share market gate combining IBD distribution-day monitoring and O'Neil FTD detection across SSE Composite, ChiNext and STAR 50 indexes; emits NORMAL/CAUTION/HIGH/SEVERE gate level with new-position cap. | `akshare` **required** | workflow_step | beta |
+| **A-share Market Top Detector** (`ashare-market-top-detector`) | A-share market top risk composite combining the market gate level, breadth score, style rotation regime and effective distribution-day count into LOW/MEDIUM/HIGH/EXTREME risk with position advice. | `akshare` **required** | workflow_step | beta |
+| **A-share News Reaction Failure Analyzer** (`ashare-news-reaction-failure`) | A-share good-news-fails-to-lift detector using earnings announcements as events and pre-event run-up as a crowding proxy, scoring underreaction versus the CSI300. | `akshare` **required** | workflow_step | beta |
 | **Breadth Chart Analyst** (`breadth-chart-analyst`) | This skill should be used when analyzing market breadth charts, specifically the S&P 500 Breadth Index (200-Day MA based) and the US Stock Market Uptrend Stock Ratio charts. | `chart_image` **required** | standalone | production |
 | **COT Contrarian Detector** (`cot-contrarian-detector`) | Detects crowded speculative (large-speculator) positioning in CFTC futures markets using Commitment of Traders data, implementing step 1 of Jason Shapiro's contrarian methodology. | `fmp` **required** | workflow_step | production |
 | **Crypto Regime Analyzer** (`crypto-regime-analyzer`) | Quantifies crypto market regime health (0-100 composite, 100 = risk-on) from six components using free keyless public data. | `coingecko` **required**, `binance_funding` _recommended_, `prices_json` optional | standalone | beta |
@@ -203,6 +211,10 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Dividend Growth Pullback Screener** (`ashare-dividend-growth-pullback`) | A-share dividend growth pullback screener requiring a 2-year dividend CAGR and yield above thresholds while RSI shows a pullback, with growth/yield/pullback scoring. | `akshare` **required** | workflow_step | beta |
+| **A-share Dividend Screener** (`ashare-dividend-screener`) | A-share dividend screener using akshare dividend history to verify multi-year consecutive payouts and dividend yield, with A/B/C grading and market-gate header. | `akshare` **required** | research_only | beta |
+| **A-share Kanchi Dividend Review Monitor** (`ashare-kanchi-dividend-review-monitor`) | A-share Kanchi dividend review monitor running T1 dividend cut, T2 yield-too-low, T3 quality deterioration, T4 price breakdown and T5 disclosure-missing triggers into an OK/WARN/REVIEW queue. | `akshare` **required** | workflow_step | beta |
+| **A-share Kanchi Dividend SOP** (`ashare-kanchi-dividend-sop`) | A-share Kanchi-style five-step dividend operating procedure (yield gate, sustainability, quality, valuation, pullback buy price) with PASS/WAIT_ENTRY/REVIEW/REJECT tiers. | `akshare` **required** | workflow_step | beta |
 | **Dividend Growth Pullback Screener** (`dividend-growth-pullback-screener`) | Use this skill to find high-quality dividend growth stocks (12%+ annual dividend growth, 1.5%+ yield) that are experiencing temporary pullbacks, identified by RSI oversold conditions (RSI ≤40). | `fmp` **required**, `finviz` _recommended_ | workflow_step | production |
 | **Kanchi Dividend Review Monitor** (`kanchi-dividend-review-monitor`) | Monitor dividend portfolios with Kanchi-style forced-review triggers (T1-T5) and convert anomalies into OK/WARN/REVIEW states without auto-selling. | `fmp` _recommended_ | workflow_step | production |
 | **Kanchi Dividend SOP** (`kanchi-dividend-sop`) | Convert Kanchi-style dividend investing into a repeatable US-stock operating procedure. | `fmp` _recommended_ | workflow_step | production |
@@ -213,6 +225,12 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Breakout Trade Planner** (`ashare-breakout-planner`) | A-share breakout trade planner consuming VCP reports to produce entry, stop, 2R/3R targets and lot-rounded share sizes, capped by the market gate position limit. | `akshare` **required** | workflow_step | beta |
+| **A-share CANSLIM Lite** (`ashare-canslim-lite`) | A-share CANSLIM-lite screener scoring current and annual earnings growth, distance from 52-week high, turnover, and 120-day relative strength, with the market gate driving the M dimension (HIGH/SEVERE force a grade downgrade); institutional (I) dimension is not scored. | `akshare` **required** | workflow_step | beta |
+| **A-share ETF Rotation Ranker** (`ashare-etf-rotation`) | A-share ETF rotation ranker covering 23 broad, sector, style, bond, gold and cross-border ETFs with 20/60/120-day returns, excess versus CSI300, MA trends and offensive/defensive rotation. | `akshare` **required** | workflow_step | beta |
+| **A-share Stockbee Signals** (`ashare-stockbee-signals`) | A-share Stockbee signal screener combining momentum burst (4% breakout, body breakout, range expansion) and exhaustion hammer (undercut-reclaim hammer) setups with market-gate awareness. | `akshare` **required** | workflow_step | beta |
+| **A-share Theme Detector** (`ashare-theme-detector`) | A-share theme strength detector using a curated theme roster and local daily bars to rank themes by 20/60-day median returns and MA50 breadth, with LEADING/EMERGING/FADING/WEAK signals and theme leaders. | `akshare` **required** | workflow_step | beta |
+| **A-share VCP Screener** (`ashare-vcp`) | A-share VCP screener combining the Minervini trend template with volatility-contraction detection (shrinking pullbacks and volume dry-up) on local daily bars, reporting pivots, proximity, and near-miss candidates. | `akshare` **required** | workflow_step | beta |
 | **Breakout Trade Planner** (`breakout-trade-planner`) | Generate Minervini-style breakout trade plans from VCP screener output with worst-case risk calculation, portfolio heat management, and Alpaca-compatible order templates (stop-limit bracket for pre-placement, limit bracket for post-confi... | `local_calculation` — | workflow_step | production |
 | **CANSLIM Screener** (`canslim-screener`) | Screen US stocks using William O'Neil's CANSLIM growth stock methodology. | `fmp` **required** | workflow_step | production |
 | **Finviz Screener** (`finviz-screener`) | Build and open FinViz screener URLs from natural language requests. | `finviz` optional | standalone | production |
@@ -225,6 +243,8 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Contrarian Setup Gate** (`ashare-contrarian-gate`) | A-share contrarian setup gate turning news-reaction-failure signals plus post-event price action (below and declining MA20, new high invalidation) into READY/WATCH/REJECT. | `akshare` **required** | workflow_step | beta |
+| **A-share Position Sizer** (`ashare-position-sizer`) | A-share position sizing calculator with lot rounding, position caps, limit-up/down prices for 10/20/30 percent boards, and commission/stamp-duty/transfer-fee estimates. | `akshare` **required** | workflow_step | beta |
 | **Contrarian Setup Gate** (`contrarian-setup-gate`) | Offline synthesis gate that combines COT crowding, news-reaction failure, and weekly price-action confirmation into one actionable setup_status via a fail-closed precedence state machine, implementing the decision center of Jason Shapiro's contrarian methodology. | `local_calculation` — | workflow_step | production |
 | **Drawdown Circuit Breaker** (`drawdown-circuit-breaker`) | Account-level circuit breaker that reads trader-memory-core state and decides whether new trade risk is allowed today using daily loss limits, losing-streak cooldowns, and weekly/monthly drawdown halts. | `local_calculation` — | workflow_step | production |
 | **Futures Position Sizer** (`futures-position-sizer`) | Calculate contract-based futures position sizes from a direction, entry, and stop-loss, using a verified 23-market contract-spec table (multiplier, tick size, tick value), implementing step 4 of Jason Shapiro's contrarian pipeline. | `local_calculation` — | workflow_step | production |
@@ -248,6 +268,7 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Limit-Up Mover Study** (`ashare-mover-study`) | A-share limit-up mover study detecting board-specific limit-up days (10%/20%/30%) over a trailing window and aggregating next-day gap, next-day return, and 5-day outcomes by board and market-cap tier. | `akshare` **required** | workflow_step | beta |
 | **Backtest Expert** (`backtest-expert`) | Expert guidance for systematic backtesting of trading strategies. | `user_input` **required** | workflow_step | production |
 | **Edge Candidate Agent** (`edge-candidate-agent`) | Generate and prioritize US equity long-side edge research tickets from EOD observations, then export pipeline-ready candidate specs for trade-strategy-pipeline Phase I. | `fmp` optional | workflow_step | production |
 | **Edge Concept Synthesizer** (`edge-concept-synthesizer`) | Abstract detector tickets and hints into reusable edge concepts with thesis, invalidation signals, and strategy playbooks before strategy design/export. | `local_calculation` — | internal_component | production |
@@ -268,6 +289,12 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Earnings Reaction Analyzer** (`ashare-earnings-reaction`) | A-share post-earnings reaction scoring with five factors (gap 25%, pre-earnings trend 30%, volume expansion 20%, MA200 15%, MA50 10%) and A/B/C/D grades, keyed on akshare earnings announcement dates. | `akshare` **required** | workflow_step | beta |
+| **A-share Episodic Pivot Screener** (`ashare-episodic-pivot`) | A-share episodic pivot screener detecting gap-up (>=3%), high-volume (>=2.5x), tight-base (<=20% prior range) breakout days with five-factor scoring. | `akshare` **required** | workflow_step | beta |
+| **A-share Institutional Flow Tracker** (`ashare-institutional-flow`) | A-share institutional flow tracker combining dragon-tiger-list seat net buying, quarterly institutional ownership change and shareholder-count concentration into STRONG/NEUTRAL/WEAK. | `akshare` **required** | standalone | beta |
+| **A-share ETF Options Assistant** (`ashare-options-assistant`) | A-share ETF options assistant with QVIX implied-volatility regime (5 indices) and ATM straddle cost/breakevens from the 50ETF option chain via put-call parity. | `akshare` **required** | standalone | beta |
+| **A-share Pair Trade Screener** (`ashare-pair-trade`) | A-share pair-trade screener testing log-price correlation, simplified ADF cointegration, spread z-score and half-life across a liquid pool, with LONG_SPREAD/SHORT_SPREAD signals and single-pair analysis. | `akshare` **required** | standalone | beta |
+| **A-share PEAD Lite** (`ashare-pead-lite`) | A-share post-earnings announcement drift screener using akshare earnings announcement dates and local daily bars for reaction filtering, a MONITORING/PULLBACK/BREAKOUT/EXPIRED stage machine, and surprise/reaction/drift/structure scoring. | `akshare` **required** | workflow_step | beta |
 | **Earnings Trade Analyzer** (`earnings-trade-analyzer`) | Analyze recent post-earnings stocks using a 5-factor scoring system (Gap Size, Pre-Earnings Trend, Volume Trend, MA200 Position, MA50 Position). | `fmp` **required** | workflow_step | production |
 | **Institutional Flow Tracker** (`institutional-flow-tracker`) | Use this skill to track institutional investor ownership changes and portfolio flows using 13F filings data. | `fmp` **required** | standalone | production |
 | **Options Strategy Advisor** (`options-strategy-advisor`) | Options trading strategy analysis and simulation tool. | `fmp` optional | standalone | production |
@@ -280,6 +307,8 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 
 | Skill | Summary | Integrations | Role | Status |
 |---|---|---|---|---|
+| **A-share Earnings Calendar** (`ashare-earnings-calendar`) | A-share earnings calendar using the cninfo disclosure schedule (first booking, changes, actual dates) for annual and interim reports, plus statutory deadlines for quarterly periods. | `akshare` **required** | standalone | beta |
+| **A-share Economic Calendar** (`ashare-economic-calendar`) | A-share macroeconomic calendar generating the conventional release schedule (PMI, CPI/PPI, trade, credit, activity data, LPR, GDP) with weekend shifting and optional latest released values. | `akshare` **required** | standalone | beta |
 | **Data Quality Checker** (`data-quality-checker`) | Validate data quality in market analysis documents and blog articles before publication. | `local_calculation` — | standalone | production |
 | **Dual Axis Skill Reviewer** (`dual-axis-skill-reviewer`) | Review skills in any project using a dual-axis method: (1) deterministic code-based checks (structure, scripts, tests, execution safety) and (2) LLM deep review findings. | `local_calculation` — | workflow_step | production |
 | **Earnings Calendar** (`earnings-calendar`) | This skill retrieves upcoming earnings announcements for US stocks using the Financial Modeling Prep (FMP) API. | `fmp` **required** | standalone | production |

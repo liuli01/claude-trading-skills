@@ -1,0 +1,4 @@
+# Runtime dependencies for standalone .skill installs (issue #330).
+# Verified by scripts/check_skill_deps.py.
+akshare>=1.14.0
+pandas>=2.0.0
