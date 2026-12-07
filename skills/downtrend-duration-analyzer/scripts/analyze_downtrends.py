@@ -16,6 +16,7 @@ import re
 import sys
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
+from numbers import Integral
 from pathlib import Path
 from typing import Any
 
@@ -217,6 +218,12 @@ def _coverage_reason(reason: str) -> str:
     return "invalid_data"
 
 
+def validate_windows(peak_window: int, trough_window: int) -> None:
+    for name, value in (("peak_window", peak_window), ("trough_window", trough_window)):
+        if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+
+
 def detect_peaks_troughs(
     prices: pd.DataFrame, peak_window: int = 20, trough_window: int = 20
 ) -> tuple[list[int], list[int]]:
@@ -225,6 +232,7 @@ def detect_peaks_troughs(
 
     Returns indices of peaks and troughs in the price dataframe.
     """
+    validate_windows(peak_window, trough_window)
     closes = prices["close"].values
     n = len(closes)
     peaks = []
@@ -239,7 +247,8 @@ def detect_peaks_troughs(
         if closes[i] == np.max(window):
             peaks.append(i)
 
-        # Trough: lowest in window
+    for i in range(trough_window, n - trough_window):
+        window = closes[i - trough_window : i + trough_window + 1]
         if closes[i] == np.min(window):
             troughs.append(i)
 
@@ -264,6 +273,8 @@ def find_downtrends(
 
     for peak_idx in peaks:
         peak_price = closes[peak_idx]
+        if peak_price <= 0:
+            continue
         peak_date = dates[peak_idx]
 
         # Find the next trough after this peak
@@ -271,9 +282,13 @@ def find_downtrends(
         if not subsequent_troughs:
             continue
 
-        # Find the lowest trough before the next peak
+        # Stop searching at the next detected peak or the first higher close after peak_idx
         next_peaks = [p for p in peaks if p > peak_idx]
-        end_idx = next_peaks[0] if next_peaks else len(closes)
+        end_idx = min(next_peaks) if next_peaks else len(closes)
+        for idx in range(peak_idx + 1, end_idx):
+            if closes[idx] > peak_price:
+                end_idx = idx
+                break
 
         valid_troughs = [t for t in subsequent_troughs if t < end_idx]
         if not valid_troughs:
@@ -284,12 +299,16 @@ def find_downtrends(
         trough_price = closes[trough_idx]
         trough_date = dates[trough_idx]
 
+        # Require an actual decline from peak to trough
+        if trough_price >= peak_price:
+            continue
+
         # Calculate depth and duration
         depth_pct = ((trough_price - peak_price) / peak_price) * 100
         duration_days = int(trough_idx - peak_idx)
 
-        # Apply filters
-        if abs(depth_pct) < min_depth_pct:
+        # Apply filters (depth_pct is negative for a decline)
+        if depth_pct > -min_depth_pct:
             continue
         if duration_days < min_duration_days:
             continue
@@ -303,7 +322,7 @@ def find_downtrends(
                 "peak_price": float(peak_price),
                 "trough_price": float(trough_price),
                 "duration_days": duration_days,
-                "depth_pct": round(depth_pct, 2),
+                "depth_pct": round(float(depth_pct), 2),
             }
         )
 
@@ -330,6 +349,7 @@ def analyze_symbol(
     failure, or ``insufficient_history`` when there are too few bars for the
     peak/trough windows (an empty history included).
     """
+    validate_windows(peak_window, trough_window)
     fetch_failures: list[str] = []
     prices = fetch_historical_prices(
         api_key,
@@ -343,7 +363,7 @@ def analyze_symbol(
         on_error(fetch_failures[0])
         return []
 
-    if prices.empty or len(prices) < peak_window * 2 + 1:
+    if prices.empty or len(prices) < max(peak_window, trough_window) * 2 + 1:
         if on_error is not None:
             on_error(INSUFFICIENT_HISTORY)
         return []
@@ -559,6 +579,11 @@ def main() -> None:
     )
 
     args = parser.parse_args()
+
+    try:
+        validate_windows(args.peak_window, args.trough_window)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     api_key = get_api_key(args.api_key)
 

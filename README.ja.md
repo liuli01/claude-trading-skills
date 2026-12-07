@@ -1,5 +1,10 @@
 # Claude Trading Skills
 
+<p align="center">
+<a href="https://www.star-history.com/tradermonty/claude-trading-skills"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=rank&theme=dark" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=rank" /></picture></a>
+<a href="https://www.star-history.com/tradermonty/claude-trading-skills"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=trending&theme=dark" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=trending" /></picture></a>
+</p>
+
 **データ管理:** [プライバシー方針](docs/ja/privacy.md) · [セキュリティ方針](SECURITY.md)
 
 Claude Trading Skills は、作者自身が AI を使って自分のトレードプロセスを改善したいと考えたことから始まりました。
@@ -128,6 +133,37 @@ FMP / FINVIZ / Alpaca の有料サブスクをまだ持っていない場合は�
 
 > ヒント: `.skill`パッケージはソースフォルダから生成しますが、テストとローカルビルド成果物は除外します。スキルをカスタマイズする場合はソースフォルダを編集し、ウェブアプリ向けに配布するときは`python3 scripts/package_skills.py --skill <skill-name>`を実行してください。
 
+### エージェント向けスキルマーケットプレイスの導入
+
+エントリポイントは [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) です。`analysis` / `screeners` / `backtesting` / `portfolio` の4プラグインは、[`plugins/`](plugins/) 配下にスキルの実体コピーを持ちます（シンボリックリンクなし）。[`skills/`](skills/) からの同期により、Codex などプラグインルート内でパス解決するインストーラでも読み込めます。
+
+プラグインが配布するスキルを編集したら、コピーを再生成してください:
+
+```sh
+python3 scripts/sync_plugin_skills.py
+python3 scripts/sync_plugin_skills.py --check
+```
+
+```sh
+# .agents/plugins/marketplace.json を読むエージェント:
+# このリポジトリを marketplace として追加し、例:
+# trading-skills-analysis@claude-trading-skills をインストール
+```
+
+Claude Code / Codex 用マニフェストもあります（二次的な経路）:
+
+```sh
+codex plugin marketplace add tradermonty/claude-trading-skills
+codex plugin add trading-skills-analysis@claude-trading-skills
+
+claude plugin marketplace add tradermonty/claude-trading-skills
+claude plugin install trading-skills-analysis@claude-trading-skills
+```
+
+必要に応じて `trading-skills-screeners` / `trading-skills-backtesting` / `trading-skills-portfolio` に置き換えます。Portfolio Manager 向けの Alpaca MCP はサードパーティです（[セットアップ](skills/portfolio-manager/references/alpaca-mcp-setup.md)）。本リポジトリは `.mcp.json` を同梱しません。
+
+portfolio パックには、仮説エクスポート時に必要な `edge-candidate-agent` も同梱します。各スキルが宣言する Python 依存は別途インストールしてください。リポジトリ向けのツールには操作対象のリポジトリが必要です。プラグインキャッシュから使う場合、trader-memory ランチャーでは `CLAUDE_TRADING_SKILLS_REPO` に完全なチェックアウトを指定し、ワークフロー検証では `--claude-md` と `--skills-dir` を指定してください。
+
 ## サポート対象プラットフォーム
 
 共有プロジェクト環境は Linux / Windows / macOS 上の **Python 3.11〜3.13** をサポートします。パッケージ化された単体スキルは **Python 3.9** のソース互換性を維持します。
@@ -239,7 +275,8 @@ FMP / FINVIZ / Alpaca の有料サブスクをまだ持っていない場合は�
 | **Stockbee Exhaustion Hammer Screener** (`stockbee-exhaustion-hammer-screener`) | Screen US stocks for Stockbee-style selling-exhaustion hammer candidates using quality/liquidity gates, prior momentum, pullback depth, undercut/reclaim, hammer geometry, volume confirmation, market gate, and risk-distance filters. | `fmp` **required**, `prices_json` optional, `profiles_json` optional, `local_calculation` — | workflow_step | beta |
 | **Stockbee Momentum Burst Screener** (`stockbee-momentum-burst-screener`) | Screen US stocks for Stockbee-style 3-5 day momentum burst candidates using 4% breakout, dollar breakout, range expansion, volume expansion, setup quality, and risk-distance filters. | `fmp` **required**, `prices_json` optional, `local_calculation` — | workflow_step | beta |
 | **Theme Detector** (`theme-detector`) | Detect and analyze trending market themes across sectors. | `fmp` optional, `finviz` _recommended_ | workflow_step | production |
-| **VCP Screener** (`vcp-screener`) | Screen S&P 500 stocks for Mark Minervini's Volatility Contraction Pattern (VCP). | `fmp` **required** | workflow_step | production |
+| **VCP Intraday Entry** (`vcp-intraday-entry`) | Check a frozen daily VCP plan against completed US regular-session 5-minute bars and same-slot relative volume, as offline signal, replay or alert-only live checks. Never submits orders. | `snapshot_json` **required**, `planner_screener_json` optional | standalone | beta |
+| **VCP Screener** (`vcp-screener`) | Screen S&P 500 or all US-listed stocks for Mark Minervini's VCP and related bases, with a Focus List and breakouts-today flags. | `fmp` **required** | workflow_step | production |
 
 ### トレード計画（Trade Planning）
 
@@ -249,11 +286,13 @@ FMP / FINVIZ / Alpaca の有料サブスクをまだ持っていない場合は�
 | **A-share Position Sizer** (`ashare-position-sizer`) | A-share position sizing calculator with lot rounding, position caps, limit-up/down prices for 10/20/30 percent boards, and commission/stamp-duty/transfer-fee estimates. | `akshare` **required** | workflow_step | beta |
 | **Contrarian Setup Gate** (`contrarian-setup-gate`) | Offline synthesis gate that combines COT crowding, news-reaction failure, and weekly price-action confirmation into one actionable setup_status via a fail-closed precedence state machine, implementing the decision center of Jason Shapiro's contrarian methodology. | `local_calculation` — | workflow_step | production |
 | **Drawdown Circuit Breaker** (`drawdown-circuit-breaker`) | Account-level circuit breaker that reads trader-memory-core state and decides whether new trade risk is allowed today using daily loss limits, losing-streak cooldowns, and weekly/monthly drawdown halts. | `local_calculation` — | workflow_step | production |
+| **Exit Manager** (`exit-manager`) | Evaluate exit rules for saved long positions without placing broker orders. Reject invalid snapshots and return decisions with reasons. | `user_input` **required** | standalone | production |
 | **Futures Position Sizer** (`futures-position-sizer`) | Calculate contract-based futures position sizes from a direction, entry, and stop-loss, using a verified 23-market contract-spec table (multiplier, tick size, tick value), implementing step 4 of Jason Shapiro's contrarian pipeline. | `local_calculation` — | workflow_step | production |
 | **Position Sizer** (`position-sizer`) | Calculate risk-based position sizes for long stock trades. | `local_calculation` — | workflow_step | production |
 | **Pre-Trade Discipline Gate** (`pre-trade-discipline-gate`) | Offline manual-execution checklist gate that blocks planless, oversized, revenge-risk, market-regime-blocked, or circuit-breaker-blocked entries and journals the result. | `local_calculation` — | workflow_step | production |
 | **Technical Analyst** (`technical-analyst`) | This skill should be used when analyzing weekly price charts for stocks, stock indices, cryptocurrencies, or forex pairs. | `chart_image` **required**, `fmp` optional | workflow_step | production |
 | **US Stock Analysis** (`us-stock-analysis`) | Comprehensive US stock analysis including fundamental analysis (financial metrics, business quality, valuation), technical analysis (indicators, chart patterns, support/resistance), stock comparisons, and investment report generation. | `user_input` **required**, `websearch` **required** | standalone | production |
+| **Volatility Target Sizer** (`volatility-target-sizer`) | Computes a volatility-targeted holding weight and the trade quantity to reach it from a price CSV, with user-chosen target volatility, cap, no-trade band and optional trend multiplier. Sizing arithmetic only; not a trading signal. | `local_calculation` — | standalone | experimental |
 
 ### トレード記録（Trade Memory）
 
@@ -261,7 +300,7 @@ FMP / FINVIZ / Alpaca の有料サブスクをまだ持っていない場合は�
 |---|---|---|---|---|
 | **Signal Postmortem** (`signal-postmortem`) | Record and analyze post-trade outcomes for signals generated by edge pipeline and other skills. | `local_calculation` —, `fmp` optional | workflow_step | production |
 | **Stockbee Setup Fluency Trainer** (`stockbee-setup-fluency-trainer`) | Build a Stockbee-style setup model book from momentum-burst screener candidates, then update 3-day and 5-day forward outcomes with MFE/MAE, stop-hit status, outcome tags, and cohort statistics. | `prices_json` optional, `fmp` optional, `local_calculation` — | workflow_step | beta |
-| **Trade Hypothesis Ideator** (`trade-hypothesis-ideator`) | Generate falsifiable trade strategy hypotheses from market data, trade logs, and journal snippets with ranked hypothesis cards and optional strategy.yaml export. | `local_calculation` — | workflow_step | production |
+| **Trade Hypothesis Ideator** (`trade-hypothesis-ideator`) | Rank hypotheses from market data or trade logs, design a strategy from a goal, or validate a research blueprint offline. Only unlinked cards qualify for YAML export. | `local_calculation` — | workflow_step | production |
 | **Trade Performance Coach** (`trade-performance-coach`) | Review closed trades, partial exits, and monthly aggregates for process adherence, risk discipline, execution quality, and evidence-based trading behavior patterns, then produce next-session operating rules. | `local_calculation` — | workflow_step | beta |
 | **Trader Memory Core** (`trader-memory-core`) | Track investment theses across their lifecycle — from screening idea to closed position with postmortem. | `fmp` optional | workflow_step | production |
 | **Weekly Performance Digest** (`weekly-performance-digest`) | Generate a weekly performance summary from closed trades with win rate, expectancy, and pattern analysis. | `local_calculation` — | standalone | production |
@@ -424,7 +463,7 @@ Core + Satellite の主導線は上記の「おすすめの始め方」にまと
 
 **Web検索（任意のバックエンド）:**
 - `websearch` を必要とするスキル（`market-news-analyst` や `market-environment-analysis` など）は、デフォルトで組み込みの WebSearch / WebFetch ツールを使います。そのまま使い続けても動作は変わりません
-- 代わりに、任意のWeb検索用MCPサーバーやCLIをClaudeの環境に追加することもできます。一例が [Firecrawl](https://www.firecrawl.dev/)（[インストール手順](https://docs.firecrawl.dev/mcp-server)）で、金融系のデータソースは [Firecrawl Alexandria](https://alexandria.firecrawl.dev/categories/finance) に掲載されています
+- 代わりに、任意のWeb検索用MCPサーバーやCLIをClaudeの環境に追加することもできます。一例が [Firecrawl](https://www.firecrawl.dev/)（[インストール手順](https://docs.firecrawl.dev/mcp-server)）で、金融系のデータソースは [Firecrawl Alexandria](https://alexandria.firecrawl.dev/categories/finance) に掲載されています。別の例として [SpecStream](https://specstream.ai/)（[インストール手順](https://specstream.ai/docs/mcp/claude)）もあります
 - スキルが自動でバックエンドを切り替えることはないため、追加したツールを使うようClaudeに指示してください
 
 ## 参考リンク
@@ -433,6 +472,16 @@ Core + Satellite の主導線は上記の「おすすめの始め方」にまと
 - Financial Modeling Prep API: https://financialmodelingprep.com/developer/docs
 
 質問や改善案があればissueを作成するか、各スキルフォルダにメモを残しておくと、後から利用するユーザーにもわかりやすくなります。
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=tradermonty%2Fclaude-trading-skills&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=tradermonty/claude-trading-skills&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=tradermonty/claude-trading-skills&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=tradermonty/claude-trading-skills&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ## ライセンス
 

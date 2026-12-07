@@ -3,7 +3,7 @@ layout: default
 title: "News Reaction Failure Analyzer"
 grand_parent: English
 parent: Skill Guides
-nav_order: 74
+nav_order: 75
 lang_peer: /ja/skills/news-reaction-failure-analyzer/
 permalink: /en/skills/news-reaction-failure-analyzer/
 generated: true

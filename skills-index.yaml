@@ -10,6 +10,62 @@ categories:
 - advanced-satellite
 - meta
 skills:
+- id: exit-manager
+  display_name: Exit Manager
+  category: trade-planning
+  status: production
+  verification:
+    instruction_contract: not_verified
+    unit_tests: passed
+    workflow_contract: not_applicable
+    end_to_end_replay: not_applicable
+    data_provenance: not_verified
+    financial_logic_review: not_verified
+    empirical_validation: not_verified
+    security_review: not_verified
+  operational_role:
+    type: standalone
+    rationale: Evaluates user-supplied long positions without broker execution or workflow handoffs.
+  summary: Evaluate exit rules for saved long positions without placing broker orders. Reject invalid snapshots and return decisions with reasons.
+  timeframe: daily
+  difficulty: intermediate
+  inputs:
+  - long_positions_json
+  - exit_rule_profile
+  outputs:
+  - exit_decisions_json
+  - exit_summary
+  integrations:
+  - id: user_input
+    type: local_file
+    requirement: required
+    note: Saved long-position data; no broker execution
+  workflows: []
+- id: volatility-target-sizer
+  display_name: Volatility Target Sizer
+  category: trade-planning
+  status: experimental
+  operational_role:
+    type: standalone
+    rationale: Sizing calculator on a user-supplied price CSV with no upstream or downstream workflow handoffs; it does not consume or produce other skills' reports.
+  summary: Computes a volatility-targeted holding weight and the trade quantity to reach it from a price CSV, with user-chosen target volatility, cap, no-trade band and optional trend multiplier. Sizing arithmetic only; not a trading signal.
+  timeframe: daily
+  difficulty: intermediate
+  integrations:
+  - id: local_calculation
+    type: calculation
+    requirement: not_required
+    note: Pure calculation on a user-supplied price CSV; works offline
+  inputs:
+  - price_history_csv
+  - target_volatility
+  - cap
+  - band
+  outputs:
+  - target_weight
+  - rebalance_decision
+  - trade_quantity
+  workflows: []
 - id: ashare-kanchi-dividend-sop
   display_name: A-share Kanchi Dividend SOP
   category: dividend-income
@@ -2892,8 +2948,8 @@ skills:
     security_review: not_verified
   operational_role:
     type: workflow_step
-  summary: Generate falsifiable trade strategy hypotheses from market data, trade logs, and journal snippets
-    with ranked hypothesis cards and optional strategy.yaml export.
+  summary: Rank hypotheses from market data or trade logs, design a strategy from a goal,
+    or validate a research blueprint offline. Only unlinked cards qualify for YAML export.
   timeframe: research
   difficulty: advanced
   integrations:
@@ -2904,9 +2960,13 @@ skills:
   inputs:
   - market_data_bundle
   - journal_snippets
+  - strategy_goal_and_constraints
+  - strategy_blueprint_json
   outputs:
   - hypothesis_cards
   - strategy_yaml
+  - strategy_blueprint_json
+  - blueprint_review
   workflows:
   - multi-asset-opportunity-daily
 - id: trade-performance-coach
@@ -3165,14 +3225,14 @@ skills:
     security_review: passed
   operational_role:
     type: workflow_step
-  summary: Screen S&P 500 stocks for Mark Minervini's Volatility Contraction Pattern (VCP).
+  summary: Screen S&P 500 or all US-listed stocks for Mark Minervini's VCP and related bases, with a Focus List and breakouts-today flags.
   timeframe: daily
   difficulty: intermediate
   integrations:
   - id: fmp
     type: market_data
     requirement: required
-    note: S&P 500 OHLCV via FMP; quote requests can be refused on a Basic key (HTTP 402/403), so a paid FMP plan may be needed
+    note: S&P 500 or US-listed (--universe-us) OHLCV via FMP; quote requests can be refused on a Basic key (HTTP 402/403), so a paid FMP plan may be needed
   inputs:
   - sp500_ohlcv
   outputs:
@@ -3180,6 +3240,32 @@ skills:
   - pivot_points
   workflows:
   - swing-opportunity-daily
+- id: vcp-intraday-entry
+  display_name: VCP Intraday Entry
+  category: swing-opportunity
+  status: beta
+  operational_role:
+    type: standalone
+    rationale: Optional alert/paper-review check on a frozen VCP plan; never submits orders and is deliberately not a workflow step.
+  summary: Check a frozen daily VCP plan against completed US regular-session 5-minute bars and same-slot relative volume, as offline signal, replay or alert-only live checks. Never submits orders.
+  timeframe: event-driven
+  difficulty: advanced
+  integrations:
+  - id: snapshot_json
+    type: local_file
+    requirement: required
+    note: User-supplied one-symbol 5-minute OHLCV snapshot JSON; no API key, no network, no broker calls
+  - id: planner_screener_json
+    type: local_file
+    requirement: optional
+    note: Planner and original screener JSON, required only for the alert-only live mode
+  inputs:
+  - intraday_snapshot_json
+  - frozen_vcp_plan_levels
+  outputs:
+  - entry_status_json
+  - rvol_signal
+  workflows: []
 - id: weekly-performance-digest
   display_name: Weekly Performance Digest
   category: trade-memory

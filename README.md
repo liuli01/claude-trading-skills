@@ -1,5 +1,10 @@
 # Claude Trading Skills
 
+<p align="center">
+<a href="https://www.star-history.com/tradermonty/claude-trading-skills"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=rank&theme=dark" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=rank" /></picture></a>
+<a href="https://www.star-history.com/tradermonty/claude-trading-skills"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=trending&theme=dark" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=tradermonty/claude-trading-skills&type=trending" /></picture></a>
+</p>
+
 **Data handling:** [Privacy policy](docs/en/privacy.md) · [Security policy](SECURITY.md)
 
 Claude Trading Skills started as a personal project to use AI to improve my own trading process.
@@ -129,6 +134,39 @@ See the [Changelog](CHANGELOG.md) for changes and the [release compatibility and
 
 > Tip: `.skill` packages are built from the source folders with tests and local build artifacts omitted. Edit a source folder if you want to customize a skill, then run `python3 scripts/package_skills.py --skill <skill-name>` before uploading to the web app.
 
+### Install the agents skills marketplace
+
+Primary entry: [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). It lists four theme plugins (`analysis`, `screeners`, `backtesting`, `portfolio`). Each plugin root under [`plugins/`](plugins/) contains real copies of its skills (no symlinks), kept in sync from [`skills/`](skills/) so Codex and other installers that resolve paths inside the plugin directory can load them.
+
+After editing a skill that a plugin ships, regenerate the copies:
+
+```sh
+python3 scripts/sync_plugin_skills.py
+python3 scripts/sync_plugin_skills.py --check
+```
+
+```sh
+# Any agent that reads .agents/plugins/marketplace.json:
+# add this repository as a marketplace, then install e.g.
+# trading-skills-analysis@claude-trading-skills
+```
+
+Claude Code and Codex manifests are included for those agents, but are secondary:
+
+```sh
+# Codex
+codex plugin marketplace add tradermonty/claude-trading-skills
+codex plugin add trading-skills-analysis@claude-trading-skills
+
+# Claude Code
+claude plugin marketplace add tradermonty/claude-trading-skills
+claude plugin install trading-skills-analysis@claude-trading-skills
+```
+
+Replace `trading-skills-analysis` with `trading-skills-screeners`, `trading-skills-backtesting`, or `trading-skills-portfolio` as needed. Portfolio Manager can use a **third-party** Alpaca MCP server; configure it yourself ([setup guide](skills/portfolio-manager/references/alpaca-mcp-setup.md)) — this repo does not ship `.mcp.json` or bundle that server.
+
+The portfolio pack also bundles `edge-candidate-agent`, which its hypothesis exporter needs at runtime. Install each skill's declared Python dependencies separately. Repository tools still need the repository they operate on: set `CLAUDE_TRADING_SKILLS_REPO` to a full checkout for the trader-memory launcher, and pass `--claude-md` and `--skills-dir` to the workflow validator when running it from a plugin cache.
+
 ## Supported platforms
 
 The shared project environment supports Python **3.11 to 3.13** on Linux, Windows, and macOS. Packaged standalone skills retain a Python **3.9** source floor. A root-project combination counts as
@@ -237,7 +275,8 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 | **Stockbee Exhaustion Hammer Screener** (`stockbee-exhaustion-hammer-screener`) | Screen US stocks for Stockbee-style selling-exhaustion hammer candidates using quality/liquidity gates, prior momentum, pullback depth, undercut/reclaim, hammer geometry, volume confirmation, market gate, and risk-distance filters. | `fmp` **required**, `prices_json` optional, `profiles_json` optional, `local_calculation` — | workflow_step | beta |
 | **Stockbee Momentum Burst Screener** (`stockbee-momentum-burst-screener`) | Screen US stocks for Stockbee-style 3-5 day momentum burst candidates using 4% breakout, dollar breakout, range expansion, volume expansion, setup quality, and risk-distance filters. | `fmp` **required**, `prices_json` optional, `local_calculation` — | workflow_step | beta |
 | **Theme Detector** (`theme-detector`) | Detect and analyze trending market themes across sectors. | `fmp` optional, `finviz` _recommended_ | workflow_step | production |
-| **VCP Screener** (`vcp-screener`) | Screen S&P 500 stocks for Mark Minervini's Volatility Contraction Pattern (VCP). | `fmp` **required** | workflow_step | production |
+| **VCP Intraday Entry** (`vcp-intraday-entry`) | Check a frozen daily VCP plan against completed US regular-session 5-minute bars and same-slot relative volume, as offline signal, replay or alert-only live checks. Never submits orders. | `snapshot_json` **required**, `planner_screener_json` optional | standalone | beta |
+| **VCP Screener** (`vcp-screener`) | Screen S&P 500 or all US-listed stocks for Mark Minervini's VCP and related bases, with a Focus List and breakouts-today flags. | `fmp` **required** | workflow_step | production |
 
 ### Trade Planning
 
@@ -247,11 +286,13 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 | **A-share Position Sizer** (`ashare-position-sizer`) | A-share position sizing calculator with lot rounding, position caps, limit-up/down prices for 10/20/30 percent boards, and commission/stamp-duty/transfer-fee estimates. | `akshare` **required** | workflow_step | beta |
 | **Contrarian Setup Gate** (`contrarian-setup-gate`) | Offline synthesis gate that combines COT crowding, news-reaction failure, and weekly price-action confirmation into one actionable setup_status via a fail-closed precedence state machine, implementing the decision center of Jason Shapiro's contrarian methodology. | `local_calculation` — | workflow_step | production |
 | **Drawdown Circuit Breaker** (`drawdown-circuit-breaker`) | Account-level circuit breaker that reads trader-memory-core state and decides whether new trade risk is allowed today using daily loss limits, losing-streak cooldowns, and weekly/monthly drawdown halts. | `local_calculation` — | workflow_step | production |
+| **Exit Manager** (`exit-manager`) | Evaluate exit rules for saved long positions without placing broker orders. Reject invalid snapshots and return decisions with reasons. | `user_input` **required** | standalone | production |
 | **Futures Position Sizer** (`futures-position-sizer`) | Calculate contract-based futures position sizes from a direction, entry, and stop-loss, using a verified 23-market contract-spec table (multiplier, tick size, tick value), implementing step 4 of Jason Shapiro's contrarian pipeline. | `local_calculation` — | workflow_step | production |
 | **Position Sizer** (`position-sizer`) | Calculate risk-based position sizes for long stock trades. | `local_calculation` — | workflow_step | production |
 | **Pre-Trade Discipline Gate** (`pre-trade-discipline-gate`) | Offline manual-execution checklist gate that blocks planless, oversized, revenge-risk, market-regime-blocked, or circuit-breaker-blocked entries and journals the result. | `local_calculation` — | workflow_step | production |
 | **Technical Analyst** (`technical-analyst`) | This skill should be used when analyzing weekly price charts for stocks, stock indices, cryptocurrencies, or forex pairs. | `chart_image` **required**, `fmp` optional | workflow_step | production |
 | **US Stock Analysis** (`us-stock-analysis`) | Comprehensive US stock analysis including fundamental analysis (financial metrics, business quality, valuation), technical analysis (indicators, chart patterns, support/resistance), stock comparisons, and investment report generation. | `user_input` **required**, `websearch` **required** | standalone | production |
+| **Volatility Target Sizer** (`volatility-target-sizer`) | Computes a volatility-targeted holding weight and the trade quantity to reach it from a price CSV, with user-chosen target volatility, cap, no-trade band and optional trend multiplier. Sizing arithmetic only; not a trading signal. | `local_calculation` — | standalone | experimental |
 
 ### Trade Memory
 
@@ -259,7 +300,7 @@ The detailed catalog below is **auto-generated** from `skills-index.yaml` by `sc
 |---|---|---|---|---|
 | **Signal Postmortem** (`signal-postmortem`) | Record and analyze post-trade outcomes for signals generated by edge pipeline and other skills. | `local_calculation` —, `fmp` optional | workflow_step | production |
 | **Stockbee Setup Fluency Trainer** (`stockbee-setup-fluency-trainer`) | Build a Stockbee-style setup model book from momentum-burst screener candidates, then update 3-day and 5-day forward outcomes with MFE/MAE, stop-hit status, outcome tags, and cohort statistics. | `prices_json` optional, `fmp` optional, `local_calculation` — | workflow_step | beta |
-| **Trade Hypothesis Ideator** (`trade-hypothesis-ideator`) | Generate falsifiable trade strategy hypotheses from market data, trade logs, and journal snippets with ranked hypothesis cards and optional strategy.yaml export. | `local_calculation` — | workflow_step | production |
+| **Trade Hypothesis Ideator** (`trade-hypothesis-ideator`) | Rank hypotheses from market data or trade logs, design a strategy from a goal, or validate a research blueprint offline. Only unlinked cards qualify for YAML export. | `local_calculation` — | workflow_step | production |
 | **Trade Performance Coach** (`trade-performance-coach`) | Review closed trades, partial exits, and monthly aggregates for process adherence, risk discipline, execution quality, and evidence-based trading behavior patterns, then produce next-session operating rules. | `local_calculation` — | workflow_step | beta |
 | **Trader Memory Core** (`trader-memory-core`) | Track investment theses across their lifecycle — from screening idea to closed position with postmortem. | `fmp` optional | workflow_step | production |
 | **Weekly Performance Digest** (`weekly-performance-digest`) | Generate a weekly performance summary from closed trades with win rate, expectancy, and pattern analysis. | `local_calculation` — | standalone | production |
@@ -471,7 +512,7 @@ For each skill's FMP, FINVIZ Elite and Alpaca requirements, see the [API Require
 
 **Web search (optional backend):**
 - Skills that list `websearch` (such as `market-news-analyst` and `market-environment-analysis`) use the built-in WebSearch / WebFetch tools by default; nothing changes if you keep them
-- You can add any web search MCP server or CLI to your Claude setup instead. [Firecrawl](https://www.firecrawl.dev/) is one example ([install docs](https://docs.firecrawl.dev/mcp-server)), and its finance sources are listed on [Firecrawl Alexandria](https://alexandria.firecrawl.dev/categories/finance)
+- You can add any web search MCP server or CLI to your Claude setup instead. [Firecrawl](https://www.firecrawl.dev/) is one example ([install docs](https://docs.firecrawl.dev/mcp-server)), and its finance sources are listed on [Firecrawl Alexandria](https://alexandria.firecrawl.dev/categories/finance). [SpecStream](https://specstream.ai/) is another ([install docs](https://specstream.ai/docs/mcp/claude))
 - The skills don't switch backends on their own, so ask Claude to use the one you added
 
 ## Support & Further Reading
@@ -480,6 +521,16 @@ For each skill's FMP, FINVIZ Elite and Alpaca requirements, see the [API Require
 - Financial Modeling Prep API: https://financialmodelingprep.com/developer/docs
 
 Questions or suggestions? Open an issue or include guidance alongside the relevant skill folder so future users know how to get the most from these trading assistants.
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=tradermonty%2Fclaude-trading-skills&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=tradermonty/claude-trading-skills&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=tradermonty/claude-trading-skills&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=tradermonty/claude-trading-skills&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ## License
 

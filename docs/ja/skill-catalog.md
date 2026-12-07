@@ -10,7 +10,7 @@ permalink: /ja/skill-catalog/
 # スキル一覧
 {: .no_toc }
 
-全103個のClaude Trading Skillsをカテゴリ別に紹介します。各スキルのAPI要件バッジで、利用に必要な外部サービスをすぐに確認できます。
+全106個のClaude Trading Skillsをカテゴリ別に紹介します。各スキルのAPI要件バッジで、利用に必要な外部サービスをすぐに確認できます。
 {: .fs-6 .fw-300 }
 
 > 検索は英語スキル名（"CANSLIM", "VCP", "FinViz"等）での検索を推奨します。日本語の部分一致検索は制限があります。
@@ -97,6 +97,7 @@ permalink: /ja/skill-catalog/
 | `edge-signal-aggregator` | `standalone` | Directly consolidates selected local research outputs into a ranked dashboard. |
 | `edge-strategy-designer` | `internal_component` | — |
 | `edge-strategy-reviewer` | `internal_component` | — |
+| `exit-manager` | `standalone` | Evaluates user-supplied long positions without broker execution or workflow handoffs. |
 | `exposure-coach` | `workflow_step` | — |
 | `finviz-screener` | `standalone` | Builds a screener URL directly from a user's standalone screening request. |
 | `ftd-detector` | `standalone` | Runs an independent follow-through-day assessment when requested. |
@@ -147,7 +148,9 @@ permalink: /ja/skill-catalog/
 | `us-stock-analysis` | `standalone` | Produces a self-contained research report for a requested US equity. |
 | `us-undervalued-growth-screener` | `standalone` | Executes an end-to-end US GARP screen from a minimal request. In Claude Code it runs a local direct-FMP pipeline that keeps bulk payloads out of model context, then completes selected SEC/IR underwriting and publishes only a scope-correct audited result. |
 | `value-dividend-screener` | `workflow_step` | — |
+| `vcp-intraday-entry` | `standalone` | Optional alert/paper-review check on a frozen VCP plan; never submits orders and is deliberately not a workflow step. |
 | `vcp-screener` | `workflow_step` | — |
+| `volatility-target-sizer` | `standalone` | Sizing calculator on a user-supplied price CSV with no upstream or downstream workflow handoffs; it does not consume or produce other skills' reports. |
 | `weekly-performance-digest` | `standalone` | Generates a standalone weekly digest from supplied closed-trade records. |
 <!-- skills-index:end name="operational-roles-ja" -->
 
@@ -159,7 +162,7 @@ permalink: /ja/skill-catalog/
 |--------|------|---------|
 | **CANSLIM Screener** | William O'NeilのCANSLIM手法で成長株を7コンポーネントスコアリング。四半期決算、年次成長、新高値、需給、リーダーシップ、機関投資家、市場方向を分析 | <span class="badge badge-api">FMP必須</span> |
 | **[A-share CANSLIM Lite]({{ '/ja/skills/ashare-canslim-lite/' | relative_url }})** | A株 CANSLIM-lite：akshare 業績レポートで C/A 利益成長・N 52週高値距離・S 売買回転率・L 120日相対強度を採点。M はマーケットゲート連動（HIGH/SEVERE で強制格下げ）。I（機関）は採点対象外。ベータ | <span class="badge badge-free">API不要</span> |
-| **VCP Screener** | Mark MinerviniのVolatility Contraction Pattern を検出。Stage 2上昇トレンド銘柄のボラティリティ収縮とブレイクアウトポイントを識別 | <span class="badge badge-api">FMP必須</span> |
+| **VCP Screener** | Mark MinerviniのVolatility Contraction Pattern を、S&P 500 か米国の上場株全体から検出。広い候補の層（ゆるめた VCP、カップ・ウィズ・ハンドル、急騰後の短いベース）、先に見る Focus List、今日の上抜けの表を出し、Finviz のチャートの URL も付く | <span class="badge badge-api">FMP必須</span> |
 | **[A-share VCP Screener]({{ '/ja/skills/ashare-vcp/' | relative_url }})** | A株 VCP：ミネルヴィニのトレンドテンプレートとボラティリティ収縮（回撤の逐次縮小・出来高枯渇）をローカル日足で検出。買点・距離・ニアミス一覧付き。ベータ | <span class="badge badge-free">API不要</span> |
 | **Stockbee Momentum Burst Screener** | Stockbee型の短期モメンタムバースト候補をスクリーニング。4%ブレイクアウト、ドルブレイクアウト、レンジ拡大トリガーをセットアップ品質・リスク幅で0-100点（A/B/Watch）評価。候補生成専用で technical-analyst / position-sizer に接続 | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">ローカルJSON任意</span> |
 | **[A-share Stockbee Signals]({{ '/ja/skills/ashare-stockbee-signals/' | relative_url }})** | A株 Stockbee シグナル：モメンタムバースト（4%突破・実体突破・レンジ拡大）+ 衰弱ハンマー（アンダーカット・リクレイム）。マーケットゲート連動（SEVERE で格下げ、HIGH で警告）。ベータ | <span class="badge badge-free">API不要</span> |
@@ -235,6 +238,7 @@ permalink: /ja/skill-catalog/
 
 | スキル | 説明 | API要件 |
 |--------|------|---------|
+| **[Exit Manager]({{ '/ja/skills/exit-manager/' | relative_url }})** | 保存した買いポジションの決済ルールを評価し、発注せずに判定と理由を出力。 | <span class="badge badge-free">API不要</span> |
 | **Portfolio Manager** | Alpaca MCP Serverでリアルタイム保有データを取得。資産配分、リスク指標、HOLD/ADD/TRIM/SELL推奨を生成 | <span class="badge badge-optional">Alpaca任意</span> |
 | **[Trader Memory Core]({{ '/ja/skills/trader-memory-core/' | relative_url }})** | 投資仮説のライフサイクルを永続追跡。スクリーナー出力をIDEAとして登録し、ENTRY_READY→ACTIVE→CLOSEDのステート遷移、ポジションサイジング付与、レビュースケジュール、MAE/MFE付きポストモーテム生成をサポート | <span class="badge badge-optional">FMP任意</span> |
 | **[Trade Performance Coach]({{ '/ja/skills/trade-performance-coach/' | relative_url }})** | クローズドトレード・部分クローズ・月次集計をプロセス／リスク／執行／行動パターン／レビュー品質の5軸でレビューし、OK/WARN/REVIEW_REQUIRED/RULE_VIOLATION/COOL_DOWN の verdict と次セッション運用ルール、人間判断ゲートを生成するポストトレードコーチ。Beta。 | <span class="badge badge-free">API不要</span> |
@@ -242,11 +246,13 @@ permalink: /ja/skill-catalog/
 | **[Weekly Performance Digest]({{ '/ja/skills/weekly-performance-digest/' | relative_url }})** | クローズドトレードから週次パフォーマンスサマリを生成。勝率・期待値・プロフィットファクター・Rマルチプル・MAE/MFE と、ソーススキル／エグジット理由／テシスタイプ／セクター／メカニズム別の勝敗パターン分析を出力。ローカル計算のみ | <span class="badge badge-free">API不要</span> |
 | **[Position Sizer]({{ '/ja/skills/position-sizer/' | relative_url }})** | Fixed Fractional、ATRベース、Kelly Criterionの3手法でリスクベースポジションサイズを計算 | <span class="badge badge-free">API不要</span> |
 | **[Futures Position Sizer]({{ '/ja/skills/futures-position-sizer/' | relative_url }})** | 方向・エントリー・ストップから先物のコントラクト数を計算。検証済みの23銘柄契約仕様テーブル（乗数・ティックサイズ・ティック価値）を使用し、明示フラグまたはcontrarian-setup-gateのREADY_FOR_PLAN引き継ぎに対応。Beta。オフラインで動作 | <span class="badge badge-free">API不要</span> |
+| **[Volatility Target Sizer]({{ '/ja/skills/volatility-target-sizer/' | relative_url }})** | 利用者が用意した価格 CSV から、目標ボラティリティに合わせた保有比率と売買数量を計算。上限、売買不要バンド、任意のトレンド倍率、固定ウェイトのポートフォリオモードを備える。保有比率の算術のみで、すべてのパラメータは利用者の入力。ローカル計算のみ | <span class="badge badge-free">API不要</span> |
 | **[Breakout Trade Planner]({{ '/ja/skills/breakout-trade-planner/' | relative_url }})** | VCPスクリーナー出力からミネルヴィニ式ブレイクアウトトレードプランを生成。worst-case entryベースのGate、stop-limit bracketテンプレート（pre_place / post_confirm）、ポートフォリオヒート管理 | <span class="badge badge-free">API不要</span> |
-| **[A-share Breakout Trade Planner]({{ '/ja/skills/ashare-breakout-planner/' | relative_url }})** | VCP出力からA株のブレイクアウト計画（買点・損切・2R/3R・単元株数・ゲート上限）を生成。T+1 注意付き。ベータ | <span class="badge badge-free">API不要</span> |
+| **[A-share Breakout Trade Planner]({{ '/ja/skills/ashare-breakout-planner/' | relative_url }})** | VCP出力からA株のブレイクアウト計画（buy-stop 買点・混合锚定損切・2R/3R・単元株数・ゲート上限）を生成。T+1 注意付き。ベータ | <span class="badge badge-free">API不要</span> |
 | **[A-share Position Sizer]({{ '/ja/skills/ashare-position-sizer/' | relative_url }})** | A株のポジションサイジング：100株単元、上限、10/20/30%板のストップ高安値、手数料・印紙税・移管費の試算。ベータ | <span class="badge badge-free">API不要</span> |
 | **[A-share Contrarian Setup Gate]({{ '/ja/skills/ashare-contrarian-gate/' | relative_url }})** | A株逆張りゲート：「好材料不発」シグナル＋イベント後プライスアクションで READY/WATCH/REJECT を判定。ベータ | <span class="badge badge-free">API不要</span> |
 | **[A-share ETF Options Assistant]({{ '/ja/skills/ashare-options-assistant/' | relative_url }})** | A株ETFオプション補助：5指数のQVIXレジーム＋50ETFオプションのATMストラドル費用・損益分岐（put-call parity）。ベータ | <span class="badge badge-free">API不要</span> |
+| **[VCP Intraday Entry]({{ '/ja/skills/vcp-intraday-entry/' | relative_url }})** | 凍結した日足の VCP プランを、確定済みの米国 5 分足と同じ時間枠の相対出来高で確認します（ピボット超えの終値、レンジ上位 40%、RVOL 1.5 倍以上）。オフラインの signal と replay、アラートのみの live モードがあり、発注はしません。Beta | <span class="badge badge-free">API不要</span> |
 | **[Parabolic Short Trade Planner]({{ '/ja/skills/parabolic-short-trade-planner/' | relative_url }})** | Parabolic Short 候補の日次スクリーナー（5因子加重スコア）と寄り前プラン生成器。候補ごとに3種類のトリガー（5min ORL ブレイク / First Red 5-min / VWAP fail）を条件付きプランとして出力。Alpaca ETB-only ショート確認は `requests` 直叩き（SDK 非依存）、SEC Rule 201 SSR トラッカー、blocking / advisory 分離型 manual confirmation | <span class="badge badge-api">FMP必須</span> <span class="badge badge-optional">Alpaca任意</span> |
 | **[Exposure Coach]({{ '/ja/skills/exposure-coach/' | relative_url }})** | ブレッド、レジーム、トップリスク、フローの各スキル出力を統合し、エクスポージャー上限（0-100%）、グロース/バリュー傾斜、NEW_ENTRY_ALLOWED / REDUCE_ONLY / CASH_PRIORITY推奨を含むマーケットポスチャーサマリーを生成 | <span class="badge badge-free">API不要</span> |
 | **[US Stock Analysis]({{ '/ja/skills/us-stock-analysis/' | relative_url }})** | ファンダメンタル、テクニカル、同業比較を網羅した包括的米国株リサーチアシスタント | <span class="badge badge-free">API不要</span> |
@@ -298,7 +304,7 @@ permalink: /ja/skill-catalog/
 | **Skill Designer** | 構造化されたアイデア仕様からClaudeスキルを設計。SKILL.md、references、scripts、testsを含む完全なスキルディレクトリを生成 | <span class="badge badge-free">API不要</span> |
 | **Skill Idea Miner** | Claude Codeセッションログからスキルアイデア候補を抽出・スコアリング・バックログ化 | <span class="badge badge-free">API不要</span> |
 | **Skill Integration Tester** | CLAUDE.mdで定義されたマルチスキルワークフローをスキル存在、データ契約互換性、ハンドオフ整合性の観点で検証 | <span class="badge badge-free">API不要</span> |
-| **Trade Hypothesis Ideator** | マーケットデータ、トレードログ、ジャーナルから反証可能なトレード仮説を生成しランキング。strategy.yamlエクスポート対応 | <span class="badge badge-free">API不要</span> |
+| **[Trade Hypothesis Ideator]({{ '/ja/skills/trade-hypothesis-ideator/' | relative_url }})** | 取引記録から仮説に優先順位を付けるほか、目的に沿った戦略の設計や研究仕様の検査も可能。仕様を参照するカードはYAMLに変換できません。 | <span class="badge badge-free">API不要</span> |
 | **[Stockbee Episodic Pivot Analyzer]({{ '/ja/skills/stockbee-episodic-pivot-analyzer/' | relative_url }})** | エピソディックピボット候補のカタリスト、価格、出来高、フォロースルーの根拠を分析 | <span class="badge badge-optional">FMP任意</span> |
 | **[Stockbee Setup Fluency Trainer]({{ '/ja/skills/stockbee-setup-fluency-trainer/' | relative_url }})** | ローカル事例からStockbeeセットアップ認識を反復練習し、必要に応じてFMPデータで補強 | <span class="badge badge-optional">FMP任意</span> |
 | **[Trading Skills Navigator]({{ '/ja/skills/trading-skills-navigator/' | relative_url }})** | オンランプ。自然言語のトレード目標から最適なワークフロー・スキルセット・API要件・セットアップ手順を推奨。決定論的レコメンダーと「該当ワークフロー未提供」の正直なギャップ提示。API不要・初心者向けパス対応 | <span class="badge badge-free">API不要</span> |
@@ -352,6 +358,7 @@ permalink: /ja/skill-catalog/
 - **Portfolio Manager** - リアルタイム保有分析とリバランス推奨
 - **[Position Sizer]({{ '/ja/skills/position-sizer/' | relative_url }})** - リスクベースのポジションサイズ計算
 - **[Futures Position Sizer]({{ '/ja/skills/futures-position-sizer/' | relative_url }})** - 乗数とティック価値を考慮した先物コントラクト数の計算
+- **[Volatility Target Sizer]({{ '/ja/skills/volatility-target-sizer/' | relative_url }})** - 選んだ目標ボラティリティに合わせた保有比率と売買数量の計算（利用者の CSV、算術のみ）
 - **[Trader Memory Core]({{ '/ja/skills/trader-memory-core/' | relative_url }})** - 仮説登録からポストモーテムまで永続的にトラッキング
 
 ---
@@ -360,6 +367,7 @@ permalink: /ja/skill-catalog/
 
 | スキル | FMP | FINVIZ Elite | Alpaca |
 |-------|-----|--------------|--------|
+| Exit Manager | - | - | - |
 | Backtest Expert | - | - | - |
 | Breadth Chart Analyst | - | - | - |
 | Breakout Trade Planner | - | - | - |
@@ -432,7 +440,9 @@ permalink: /ja/skill-catalog/
 | US Stock Analysis | - | - | - |
 | US Undervalued Growth Screener | 推奨 | - | - |
 | Value Dividend Screener | 必須 | 推奨 | - |
+| VCP Intraday Entry | - | - | - |
 | VCP Screener | 必須 | - | - |
+| Volatility Target Sizer | - | - | - |
 | Weekly Performance Digest | - | - | - |
 | A-share Market Gate | - | - | - |
 | A-share Downtrend Duration | - | - | - |

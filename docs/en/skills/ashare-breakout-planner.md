@@ -46,6 +46,9 @@ A股突破交易计划：读取 VCP 报告，生成买点、止损、2R/3R 目�
 ## 3. Prerequisites
 
 先运行 `ashare-vcp` 生成 `reports/ashare_vcp_*.json`。
+建议先运行 `ashare-global-signal` 生成 `reports/ashare_global_signal_*.json`——
+计划会按外盘合成状态标注可执行性：**只在 RISK_ON 日执行买入**（回测验证：
+RISK_ON +0.43R～+0.57R，其余状态为负），其余状态计划仅供观望。
 
 ---
 
