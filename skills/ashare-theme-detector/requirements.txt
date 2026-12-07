@@ -1,0 +1,6 @@
+# Runtime dependencies for standalone .skill installs (issue #330).
+# Verified by scripts/check_skill_deps.py.
+pandas>=2.0.0
+numpy>=1.24.0
+akshare>=1.14.0
+pyyaml>=6.0

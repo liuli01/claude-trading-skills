@@ -1,0 +1,117 @@
+# A股主题成分表（自维护）
+#
+# 用途：ashare-theme-detector 的主题强度计算与风格轮动。东财板块接口不稳定，
+# 这里用人工维护的代表性成分股替代板块接口；用户可自行增删主题与成员。
+# 每个主题建议 5–15 只流动性好的龙头，权重等权（不使用自由流通市值加权）。
+# style: offensive（进攻）/ defensive（防御）/ neutral（中性，不参与轮动计算）
+# 维护提示：退市/重组/更名时及时替换代码。
+
+themes:
+  AI算力:
+    style: offensive
+    members:
+      - {code: "300308", name: 中际旭创}
+      - {code: "300502", name: 新易盛}
+      - {code: "300394", name: 天孚通信}
+      - {code: "603019", name: 中科曙光}
+      - {code: "000977", name: 浪潮信息}
+      - {code: "688256", name: 寒武纪}
+      - {code: "002230", name: 科大讯飞}
+      - {code: "300474", name: 景嘉微}
+  半导体:
+    style: offensive
+    members:
+      - {code: "688981", name: 中芯国际}
+      - {code: "603501", name: 韦尔股份}
+      - {code: "002371", name: 北方华创}
+      - {code: "688012", name: 中微公司}
+      - {code: "688041", name: 海光信息}
+      - {code: "603986", name: 兆易创新}
+      - {code: "002049", name: 紫光国微}
+      - {code: "300661", name: 圣邦股份}
+  新能源车:
+    style: offensive
+    members:
+      - {code: "300750", name: 宁德时代}
+      - {code: "002594", name: 比亚迪}
+      - {code: "002460", name: 赣锋锂业}
+      - {code: "300014", name: 亿纬锂能}
+      - {code: "002812", name: 恩捷股份}
+      - {code: "300124", name: 汇川技术}
+      - {code: "002050", name: 三花智控}
+  光伏:
+    style: offensive
+    members:
+      - {code: "601012", name: 隆基绿能}
+      - {code: "300274", name: 阳光电源}
+      - {code: "002129", name: TCL中环}
+      - {code: "600438", name: 通威股份}
+      - {code: "688599", name: 天合光能}
+      - {code: "002459", name: 晶澳科技}
+  军工:
+    style: offensive
+    members:
+      - {code: "600760", name: 中航沈飞}
+      - {code: "000768", name: 中航西飞}
+      - {code: "600893", name: 航发动力}
+      - {code: "002179", name: 中航光电}
+      - {code: "600372", name: 中航机载}
+      - {code: "300699", name: 光威复材}
+  医药:
+    style: neutral
+    members:
+      - {code: "600276", name: 恒瑞医药}
+      - {code: "300760", name: 迈瑞医疗}
+      - {code: "603259", name: 药明康德}
+      - {code: "000538", name: 云南白药}
+      - {code: "600196", name: 复星医药}
+      - {code: "300122", name: 智飞生物}
+  白酒消费:
+    style: neutral
+    members:
+      - {code: "600519", name: 贵州茅台}
+      - {code: "000858", name: 五粮液}
+      - {code: "000568", name: 泸州老窖}
+      - {code: "600809", name: 山西汾酒}
+      - {code: "002304", name: 洋河股份}
+      - {code: "603288", name: 海天味业}
+  软件信创:
+    style: offensive
+    members:
+      - {code: "600536", name: 中国软件}
+      - {code: "002368", name: 太极股份}
+      - {code: "002065", name: 东华软件}
+      - {code: "300075", name: 数字政通}
+      - {code: "300542", name: 新晨科技}
+      - {code: "002212", name: 天融信}
+      - {code: "002439", name: 启明星辰}
+      - {code: "603232", name: 格尔软件}
+      - {code: "600588", name: 用友网络}
+      - {code: "688111", name: 金山办公}
+  券商:
+    style: offensive
+    members:
+      - {code: "600030", name: 中信证券}
+      - {code: "601211", name: 国泰海通}
+      - {code: "000776", name: 广发证券}
+      - {code: "600999", name: 招商证券}
+      - {code: "601688", name: 华泰证券}
+      - {code: "000166", name: 申万宏源}
+  煤炭石油:
+    style: defensive
+    members:
+      - {code: "601088", name: 中国神华}
+      - {code: "601225", name: 陕西煤业}
+      - {code: "600188", name: 兖矿能源}
+      - {code: "601857", name: 中国石油}
+      - {code: "600028", name: 中国石化}
+      - {code: "601898", name: 中煤能源}
+  银行:
+    style: defensive
+    members:
+      - {code: "601398", name: 工商银行}
+      - {code: "601288", name: 农业银行}
+      - {code: "600036", name: 招商银行}
+      - {code: "601166", name: 兴业银行}
+      - {code: "000001", name: 平安银行}
+      - {code: "601939", name: 建设银行}
