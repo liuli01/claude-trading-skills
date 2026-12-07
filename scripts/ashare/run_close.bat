@@ -1,0 +1,37 @@
+@echo off
+REM A-share close pipeline (run after 15:00): gate -> momentum -> stockbee -> VCP -> global -> breakout plans.
+REM Order matters: the gate file feeds every downstream screener; the global signal
+REM gates breakout plan actionability (VCP buys only on RISK_ON days).
+REM Bar source is pinned to Tencent: Eastmoney rate-limits hard after repeated runs
+REM (data_layer also has a 5-consecutive-failure circuit breaker for auto mode).
+setlocal
+chcp 65001 >nul
+set "ROOT=%~dp0..\.."
+pushd "%ROOT%" >nul || exit /b 1
+if not exist "logs" mkdir "logs"
+
+set "PY=py -3"
+%PY% -V >nul 2>&1 || set "PY=python"
+%PY% -V >nul 2>&1 || set "PY=python3"
+%PY% -V >nul 2>&1 || (
+    echo [ERROR] Python 3 not found in PATH 1>&2
+    popd
+    exit /b 1
+)
+
+REM ==== edit these two lines to match your account ====
+set "ACCOUNT=25000"
+set "RISK_PCT=1.0"
+
+set "LOG=logs\ashare_close.log"
+echo ==== %date% %time% ==== >> "%LOG%"
+%PY% skills\ashare-market-gate\scripts\market_gate.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\screen_momentum.py --refresh-snapshot --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-stockbee-signals\scripts\screen_stockbee.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-vcp\scripts\screen_vcp.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-global-signal\scripts\global_signal.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-breakout-planner\scripts\plan_breakouts.py --account %ACCOUNT% --risk-pct %RISK_PCT% --max-position-pct 20 --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\track_plans.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
+
+popd
+endlocal

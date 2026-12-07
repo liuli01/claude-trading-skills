@@ -76,9 +76,7 @@ _TIMESTAMP_RE = re.compile(r"\d{14}")
 def normalize_symbol(raw: str) -> str:
     """Normalize user input to Tencent format: sh600519 / sz000001 / bj430047."""
     s = raw.strip().lower()
-    m = re.fullmatch(r"(\d{6})[._-]?(sh|sz|bj)?", s) or re.fullmatch(
-        r"(sh|sz|bj)[._-]?(\d{6})", s
-    )
+    m = re.fullmatch(r"(\d{6})[._-]?(sh|sz|bj)?", s) or re.fullmatch(r"(sh|sz|bj)[._-]?(\d{6})", s)
     if not m:
         raise ValueError(f"无法识别的证券代码: {raw!r}（期望如 600519 / 000001.SZ / sh600519）")
     groups = [g for g in m.groups() if g]
@@ -220,8 +218,15 @@ def parse_tencent_response(text: str) -> tuple[list[dict], list[str]]:
     return quotes, errors
 
 
-def http_get(url: str, timeout: float) -> bytes:
+def http_get(url: str, timeout: float, proxy: str | None = None) -> bytes:
+    """GET 请求；proxy 非空时通过该代理（直连失败后的限流回退用）。"""
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    if proxy:
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+        )
+        with opener.open(req, timeout=timeout) as resp:
+            return resp.read()
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
@@ -243,9 +248,7 @@ def fetch_akshare(symbols: list[str], timeout: float) -> tuple[list[dict], list[
     try:
         import akshare as ak  # noqa: PLC0415 - optional dependency, lazy import
     except ImportError as exc:
-        raise RuntimeError(
-            "缺少可选依赖 akshare。安装: pip install akshare"
-        ) from exc
+        raise RuntimeError("缺少可选依赖 akshare。安装: pip install akshare") from exc
     df = ak.stock_zh_a_spot_em()  # 全市场快照，一次请求
     wanted = {s[2:]: s for s in symbols if not re.match(r"^(sh000|sz399)", s)}
     df = df[df["代码"].astype(str).isin(wanted)]
