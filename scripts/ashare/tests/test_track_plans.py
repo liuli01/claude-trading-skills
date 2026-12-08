@@ -155,3 +155,19 @@ def test_non_actionable_plan_flagged():
     st = tp.track_plan(_plan(actionable=False), bars)
     assert st["status"] == "FILLED"
     assert st["actionable"] is False
+
+
+def test_empty_plan_files_exit_zero(tmp_path):
+    """计划文件存在但窗口内无计划（空仓日）→ 正常出空报告，退出码 0。"""
+    (tmp_path / "ashare_breakout_plans_20261207.json").write_text(
+        '{"date": "20261207", "plans": []}', encoding="utf-8"
+    )
+    out = tmp_path / "out"
+    rc = tp.main(["--plans-dir", str(tmp_path), "--output-dir", str(out)])
+    assert rc == 0
+    assert next(out.glob("ashare_plan_tracker_*.md")).exists()
+
+
+def test_no_plan_files_exit_one(tmp_path):
+    """计划文件不存在（plan_breakouts 未跑）→ 退出码 1。"""
+    assert tp.main(["--plans-dir", str(tmp_path), "--output-dir", str(tmp_path / "o")]) == 1

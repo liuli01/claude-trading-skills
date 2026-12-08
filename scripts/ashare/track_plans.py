@@ -235,8 +235,23 @@ def main(argv: list[str] | None = None) -> int:
             pass
 
     today = pd.Timestamp.now().normalize()
-    plans = load_plans(Path(args.plans_dir), today, args.window_days)
+    plans_dir = Path(args.plans_dir)
+    plans = load_plans(plans_dir, today, args.window_days)
     if not plans:
+        if list(plans_dir.glob("ashare_breakout_plans_*.json")):
+            # 计划文件存在但窗口内无可跟踪计划（空仓日/全部失效）→ 正常出空报告
+            states: list[dict] = []
+            date_str = datetime.now().strftime("%Y%m%d")
+            out_dir = Path(args.output_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            md = render_markdown(states, date_str)
+            (out_dir / f"ashare_plan_tracker_{date_str}.md").write_text(md, encoding="utf-8")
+            (out_dir / f"ashare_plan_tracker_{date_str}.json").write_text(
+                json.dumps({"date": date_str, "plans": []}, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print("窗口内无可跟踪计划（空仓日）")
+            return 0
         print("错误: 窗口内无突破计划，请先运行 plan_breakouts", file=sys.stderr)
         return 1
 
