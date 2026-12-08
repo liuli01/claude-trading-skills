@@ -121,6 +121,47 @@ def test_empty_snapshot_not_cached(tmp_path, monkeypatch):
     assert df2.iloc[0]["price"] == 1465.0
 
 
+def test_preopen_snapshot_not_cached(tmp_path, monkeypatch):
+    # 盘前抓取的快照成交量全 0（集合竞价前）：不得落盘毒化全天缓存，
+    # 同日盘中/收盘后的再次调用必须重新抓取
+    monkeypatch.setattr(dl, "SNAPSHOT_DIR", tmp_path)
+    monkeypatch.setattr(
+        dl,
+        "get_universe",
+        lambda refresh=False: pd.DataFrame(
+            {"code": ["600519"], "name": ["贵州茅台"], "symbol": ["sh600519"]}
+        ),
+    )
+    preopen = pd.DataFrame(
+        [
+            {
+                "symbol": "sh600519",
+                "code": "600519",
+                "name": "贵州茅台",
+                "price": 1465.0,
+                "volume_lots": 0,
+                "turnover_rate": 0.0,
+                "is_index": False,
+            }
+        ]
+    )
+    live = preopen.assign(volume_lots=12950, turnover_rate=0.1)
+    results = [preopen, live]
+    calls = []
+
+    def fake_fetch(symbols):
+        calls.append(symbols)
+        return results[len(calls) - 1]
+
+    monkeypatch.setattr(dl, "_fetch_snapshot", fake_fetch)
+    df1 = dl.get_snapshot(refresh=True)
+    assert len(df1) == 1
+    assert list(tmp_path.glob("snapshot_*.csv")) == []  # 盘前快照不落盘
+    df2 = dl.get_snapshot()  # 同日盘中重新抓取，拿到真实成交量
+    assert len(calls) == 2
+    assert df2.iloc[0]["volume_lots"] == 12950
+
+
 def _akshare_fixture(start: str = "2026-11-27") -> pd.DataFrame:
     return pd.DataFrame(
         {

@@ -84,6 +84,15 @@ def _fetch_snapshot(
     return pd.DataFrame(quotes)
 
 
+def _is_preopen_snapshot(df: pd.DataFrame) -> bool:
+    """盘前/休市快照：成交量列存在但全为 0（集合竞价前腾讯返回全零量）。
+    此类快照落盘会毒化全天缓存（换手率/成交额全 0，粗筛清空），按无效处理。"""
+    vol = df.get("volume_lots")
+    if vol is None:
+        return False
+    return float(pd.to_numeric(vol, errors="coerce").fillna(0).sum()) <= 0
+
+
 def get_snapshot(refresh: bool = False) -> pd.DataFrame:
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     path = SNAPSHOT_DIR / f"snapshot_{datetime.now():%Y%m%d}.csv"
@@ -91,7 +100,8 @@ def get_snapshot(refresh: bool = False) -> pd.DataFrame:
         return pd.read_csv(path, dtype={"code": str})
     universe = get_universe()
     df = _fetch_snapshot(list(universe["symbol"]))
-    if not df.empty:  # 全批次失败时不写缓存，避免空文件毒化全天
+    # 全批次失败 / 盘前全零量时不写缓存，避免空文件或盘前快照毒化全天
+    if not df.empty and not _is_preopen_snapshot(df):
         df.to_csv(path, index=False, encoding="utf-8-sig")
     return df
 
