@@ -22,9 +22,12 @@ schtasks /Create /TN "A-share Sentinel" /F ^
     /TR "\"%HERE%run_sentinel.bat\"" ^
     /SC MINUTE /MO 2 /ST 09:25 /ET 15:05
 
+REM Close pipeline at 15:35 (not 15:10): index daily bars (Tencent/EM) are only
+REM published ~15:30+; running at 15:10 makes the gate read yesterday's close
+REM and miss a same-day FTD (observed 2026-12-08).
 schtasks /Create /TN "A-share Close Pipeline" /F ^
     /TR "\"%HERE%run_close.bat\"" ^
-    /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 15:10
+    /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 15:35
 
 echo.
 echo Registered tasks:
