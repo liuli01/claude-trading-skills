@@ -33,6 +33,7 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-breakout-planner\scripts\plan_breakouts.py --account %ACCOUNT% --risk-pct %RISK_PCT% --max-position-pct 20 --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\track_plans.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\kc50_panic_watch.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\volume_regime_matrix.py --output-dir reports\ >> "%LOG%" 2>&1
 
 popd
 endlocal
