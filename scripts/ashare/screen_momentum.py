@@ -31,6 +31,27 @@ def coarse_filter(
     return snapshot[mask].reset_index(drop=True)
 
 
+def prefilter_by_trend(codes: list[str], bars_loader=None) -> tuple[list[str], list[str]]:
+    """趋势模板前置：用缓存日线先淘汰 97%+ 的票，返回（通过列表, 无缓存列表）。
+
+    根因修复（2026-12-09）：原流程"先按换手率截断再跑趋势模板"，会把
+    "趋势合格但换手率低"的票（老百姓类）在截断处漏掉。趋势模板通过率
+    仅 ~2.4%，应先作为第一过滤条件。此处只做粗筛，趋势判定在 Stage 2
+    用刷新后的日线重跑。
+    """
+    if bars_loader is None:
+        bars_loader = dl.load_cached_bars
+    passed, uncached = [], []
+    for code in codes:
+        bars = bars_loader(code)
+        if bars is None or bars.empty:
+            uncached.append(code)
+            continue
+        if trend_template(bars)["pass"]:
+            passed.append(code)
+    return passed, uncached
+
+
 def select_stage2(candidates: pd.DataFrame, max_candidates: int) -> tuple[pd.DataFrame, int]:
     """按换手率降序截断候选，返回 (选中df, 截断前总数)。
 
@@ -191,6 +212,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--min-turnover-rate", type=float, default=0.5)
     parser.add_argument("--min-float-mv-yi", type=float, default=20.0)
     parser.add_argument("--max-candidates", type=int, default=400, help="Stage 2 候选上限")
+    parser.add_argument(
+        "--include-uncached",
+        action="store_true",
+        help="补拉无日线缓存的票后再跑趋势模板（收盘链路建议开启，盘中跳过更快）",
+    )
     parser.add_argument("--codes", nargs="*", help="调试用：只跑指定代码（如 600519 002194）")
     parser.add_argument(
         "--bar-source",
@@ -226,11 +252,23 @@ def main(argv: list[str] | None = None) -> int:
         if snapshot.empty:
             print("错误: 快照为空，无法粗筛", file=sys.stderr)
             return 1
-        candidates = coarse_filter(
+        base = coarse_filter(
             snapshot, min_turnover_rate=args.min_turnover_rate, min_float_mv_yi=args.min_float_mv_yi
         )
-        candidates, total = select_stage2(candidates, args.max_candidates)
-        print(f"Stage 1 完成: 粗筛 {total} 只，按换手率取前 {len(candidates)} 只进入 Stage 2...")
+        total = len(base)
+        # 趋势模板前置：先用缓存日线淘汰 97%+ 的票（2026-12-09 老百姓类漏票根因修复）
+        passed, uncached = prefilter_by_trend(list(base["code"]))
+        if args.include_uncached and uncached:
+            dl.update_bars_cache(uncached, source=args.bar_source)
+            extra, uncached = prefilter_by_trend(uncached)
+            passed += extra
+        candidates = base[base["code"].isin(passed)].reset_index(drop=True)
+        # 趋势通过超过上限时才按换手率截断（通过率 ~2.4%，正常不触发）
+        candidates, _ = select_stage2(candidates, args.max_candidates)
+        print(
+            f"Stage 1 完成: 粗筛 {total} 只 → 趋势模板前置通过 {len(passed)} 只"
+            f"（未缓存 {len(uncached)} 只跳过），进入 Stage 2 刷新日线..."
+        )
     codes = list(candidates["code"])
     if args.codes:
         print(f"Stage 1 完成: {len(codes)} 只进入 Stage 2，开始拉取日线...")

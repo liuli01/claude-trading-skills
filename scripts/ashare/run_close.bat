@@ -26,9 +26,9 @@ set "RISK_PCT=1.0"
 set "LOG=logs\ashare_close.log"
 echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-market-gate\scripts\market_gate.py --output-dir reports\ >> "%LOG%" 2>&1
-%PY% scripts\ashare\screen_momentum.py --refresh-snapshot --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\screen_momentum.py --refresh-snapshot --bar-source tx --include-uncached --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-stockbee-signals\scripts\screen_stockbee.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
-%PY% skills\ashare-vcp\scripts\screen_vcp.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-vcp\scripts\screen_vcp.py --bar-source tx --include-uncached --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-global-signal\scripts\global_signal.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-breakout-planner\scripts\plan_breakouts.py --account %ACCOUNT% --risk-pct %RISK_PCT% --max-position-pct 20 --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\track_plans.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1

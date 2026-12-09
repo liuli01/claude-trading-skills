@@ -120,6 +120,23 @@ def test_fixture_detects_vcp(tmp_path):
     assert "近失" in md
 
 
+def test_prefilter_by_trend_returns_only_template_passers():
+    """趋势模板前置：通过的入选，不通过的排除，与流动性排序无关。
+
+    回归测试（2026-12-09）：低换手趋势票（老百姓类）曾被"先按成交额
+    截断再跑模板"的顺序漏掉；前置后趋势模板成为第一过滤条件。
+    """
+    up = np.linspace(10, 20, 250)  # c>MA50>MA150>MA200、MA200 上行、贴近新高
+    down = np.linspace(20, 10, 250)  # 下降趋势
+    price_data = {
+        "600001": ("趋势股", up, None),
+        "600002": ("下跌股", down, None),
+    }
+    rs_pcts = {"600001": 80.0, "600002": 90.0}  # 下跌股 RS 更高也不该入选
+    passed = sv.prefilter_by_trend(price_data, rs_pcts)
+    assert passed == ["600001"]
+
+
 def test_gate_header(tmp_path):
     fix = _fixture(tmp_path)
     out = tmp_path / "reports"

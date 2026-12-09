@@ -162,6 +162,29 @@ def test_select_stage2_sorts_by_turnover_rate():
     assert list(selected["code"]) == ["000001", "300001"]  # 换手率最高的两只
 
 
+def test_prefilter_by_trend_includes_passer_regardless_of_turnover():
+    """趋势合格的票必须入选，与流动性排名无关。
+
+    回归测试（2026-12-09）：老百姓 603883 因成交额排 815 被流动性截断漏掉，
+    根因是"先按换手率/成交额截断再跑趋势模板"的顺序错误。趋势模板前置后，
+    低换手但趋势合格的票不再被漏。
+    """
+    up = make_bars(np.linspace(100, 180, 250))  # 上升趋势：模板通过
+    down = make_bars(np.linspace(180, 100, 250))  # 下降趋势：模板不通过
+    loader = {"600519": up, "600002": down}
+    passed, uncached = sm.prefilter_by_trend(["600519", "600002"], bars_loader=loader.get)
+    assert passed == ["600519"]
+    assert uncached == []
+
+
+def test_prefilter_by_trend_marks_uncached():
+    """无缓存的票进入 uncached 列表，不进入通过列表。"""
+    loader = {"600519": make_bars(np.linspace(100, 180, 250))}
+    passed, uncached = sm.prefilter_by_trend(["600519", "600999"], bars_loader=loader.get)
+    assert passed == ["600519"]
+    assert uncached == ["600999"]
+
+
 def test_write_report(tmp_path):
     candidates = [
         {

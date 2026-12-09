@@ -322,11 +322,48 @@ def get_daily_bars(code: str, days: int = 300, source: str = "auto") -> pd.DataF
         return pd.DataFrame(columns=BAR_COLUMNS_EN)
 
 
+def load_cached_bars(code: str, days: int = 300) -> pd.DataFrame | None:
+    """只读日线缓存文件，不联网、不写盘；无缓存或读取失败返回 None。
+
+    用于趋势模板前置等"先用现有缓存粗筛"的场景：全市场扫描时不需要为
+    每只票都联网刷新，先用缓存把 97%+ 的票淘汰掉，再对少数通过票走
+    update_bars_cache 刷新。
+    """
+    path = BARS_DIR / f"{code}.csv"
+    if not path.exists():
+        return None
+    try:
+        df = pd.read_csv(path, parse_dates=["date"])
+    except (OSError, pd.errors.ParserError, ValueError):
+        return None
+    if df.empty:
+        return None
+    return df.tail(days).reset_index(drop=True)
+
+
 def update_bars_cache(
     codes: list[str], days: int = 300, pause: float = 0.3, source: str = "auto"
 ) -> dict:
+    """增量刷新日线缓存。缓存已到目标日期的票直接跳过（不联网、不 sleep）。
+
+    目标日期口径与 get_daily_bars 一致：盘中（15:05 前）为昨天，收盘后为今天。
+    跳过逻辑使全市场刷新（3000+ 只）的成本从"每只 sleep"降到"仅过期票联网"。
+    """
     ok, failed = 0, []
+    today = _today()
+    complete = _session_complete()
+    end = today if complete else (pd.Timestamp(today) - pd.Timedelta(days=1)).strftime("%Y%m%d")
+    end_ts = pd.Timestamp(end)
     for code in codes:
+        path = BARS_DIR / f"{code}.csv"
+        if path.exists():
+            try:
+                last = pd.read_csv(path, usecols=["date"], parse_dates=["date"])["date"].max()
+                if last >= end_ts:
+                    ok += 1
+                    continue
+            except (OSError, pd.errors.ParserError, ValueError):
+                pass  # 缓存损坏时走正常刷新路径
         df = get_daily_bars(code, days, source=source)
         if df.empty:
             failed.append(code)

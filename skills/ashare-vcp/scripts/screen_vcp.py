@@ -75,6 +75,20 @@ def _num(v) -> float | None:
         return None
 
 
+def prefilter_by_trend(price_data: dict, rs_pcts: dict) -> list[str]:
+    """趋势模板前置：返回模板通过的代码列表（含 RS 分位判定）。
+
+    根因修复（2026-12-09）：原流程先按成交额排序截断（head 300）再跑
+    趋势模板，把"趋势合格但成交额排名靠后"的票（老百姓类）在截断处
+    漏掉。趋势模板通过率仅 ~2.4%，应先作为第一过滤条件。
+    """
+    return [
+        code
+        for code, (_name, closes, _bars) in price_data.items()
+        if vm.trend_template(closes, rs_pcts.get(code))["ok"]
+    ]
+
+
 def analyze_stock(
     code: str,
     name: str,
@@ -185,8 +199,18 @@ def render_markdown(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="A股 VCP 筛选（趋势模板 + 波动收缩）")
     parser.add_argument("--output-dir", default="reports")
-    parser.add_argument("--max-candidates", type=int, default=300)
+    parser.add_argument(
+        "--max-candidates",
+        type=int,
+        default=300,
+        help="已弃用：趋势模板前置后不再按成交额截断（保留仅为 CLI 兼容）",
+    )
     parser.add_argument("--min-total", type=int, default=0)
+    parser.add_argument(
+        "--include-uncached",
+        action="store_true",
+        help="补拉无日线缓存的票后再跑趋势模板（收盘链路建议开启，盘中跳过更快）",
+    )
     parser.add_argument(
         "--gate-file", help="市场闸门 JSON；缺省自动找 data/ashare/market_gate.json"
     )
@@ -246,11 +270,14 @@ def main(argv: list[str] | None = None) -> int:
         df = df[df["price"].between(MIN_PRICE, MAX_PRICE)]
         df = df[df["float_mv_yi"] >= MIN_FLOAT_MV_YI]
         df = df[df["turnover_rate"] >= MIN_TURNOVER]
-        df = df.sort_values("turnover_wan", ascending=False).head(args.max_candidates)
+        df["code"] = df["code"].astype(str)
+        # 不再按成交额截断（head 300）：趋势模板前置，流动性排序不再过滤候选
+        # （2026-12-09 老百姓类"趋势合格但成交额靠后"漏票根因修复）
         quotes = {
             str(r["code"]): (_num(r.get("prev_close")), _num(r.get("price")))
             for _, r in df.iterrows()
         }
+        names = dict(zip(df["code"], df["name"]))
         try:
             index_raw = ak.stock_zh_index_daily_tx(symbol=BENCHMARK_SYMBOL)
             benchmark_gain = period_gain(index_raw["close"].to_numpy(float))
@@ -258,25 +285,83 @@ def main(argv: list[str] | None = None) -> int:
             print(f"警告: 基准指数获取失败（{exc}），RS 按绝对涨幅分位", file=sys.stderr)
         if benchmark_gain is None:
             benchmark_gain = 0.0
-        print(f"取样 {len(df)} 只，补日线缓存...", flush=True)
-        res = dl.update_bars_cache(list(df["code"]), days=300, source=args.bar_source)
-        failed = set(res["failed"])
+
+        # 阶段 1：读全市场缓存日线（不联网），以全市场为基准计算 RS 分位
         for _, row in df.iterrows():
-            if row["code"] in failed:
+            bars = dl.load_cached_bars(str(row["code"]), days=300)
+            if bars is None:
                 continue
-            bars = dl.get_daily_bars(row["code"])
+            price_data[str(row["code"])] = (
+                row["name"],
+                bars["close"].to_numpy(float),
+                bars,
+            )
+        gains = {
+            code: g
+            for code, (_n, closes, _b) in price_data.items()
+            if (g := period_gain(closes)) is not None
+        }
+        pcts = rs_percentiles(gains, benchmark_gain or 0.0)
+
+        # 阶段 2：趋势模板前置（缓存数据粗筛）
+        trend_passed = prefilter_by_trend(price_data, pcts)
+        uncached = [c for c in df["code"] if c not in price_data]
+        if args.include_uncached and uncached:
+            res = dl.update_bars_cache(uncached, days=300, source=args.bar_source)
+            still = set(res["failed"])
+            for code in uncached:
+                if code in still:
+                    continue
+                bars = dl.get_daily_bars(code)
+                if bars.empty:
+                    continue
+                price_data[code] = (names.get(code, code), bars["close"].to_numpy(float), bars)
+                g = period_gain(price_data[code][1])
+                if g is not None:
+                    gains[code] = g
+            pcts = rs_percentiles(gains, benchmark_gain or 0.0)
+            trend_passed += [c for c in prefilter_by_trend(
+                {c: price_data[c] for c in uncached if c in price_data}, pcts
+            ) if c not in trend_passed]
+            uncached = [c for c in uncached if c not in price_data]
+        print(
+            f"全市场粗筛 {len(df)} 只 → 缓存覆盖 {len(price_data)} 只 → "
+            f"趋势模板前置通过 {len(trend_passed)} 只"
+            f"（未缓存 {len(uncached)} 只{'，已跳过' if not args.include_uncached else ''}）",
+            flush=True,
+        )
+
+        # 阶段 3：刷新通过票日线（智能跳过已新鲜，仅过期票联网）
+        res = dl.update_bars_cache(trend_passed, days=300, source=args.bar_source)
+        failed = set(res["failed"])
+        price_data = {}
+        for code in trend_passed:
+            if code in failed:
+                continue
+            bars = dl.get_daily_bars(code)
+            if bars.empty:
+                continue
+            price_data[code] = (names.get(code, code), bars["close"].to_numpy(float), bars)
             scanned += 1
-            price_data[row["code"]] = (row["name"], bars["close"].to_numpy(float), bars)
         if not price_data:
             print("错误: 日线数据全部缺失", file=sys.stderr)
             return 1
+        # 阶段 4：全市场 gains 基准 + 通过票最新 closes 重算 RS 分位
+        for code, (_n, closes, _b) in price_data.items():
+            g = period_gain(closes)
+            if g is not None:
+                gains[code] = g
+        pcts = rs_percentiles(gains, benchmark_gain or 0.0)
 
-    gains = {
-        code: g
-        for code, (_n, closes, _b) in price_data.items()
-        if (g := period_gain(closes)) is not None
-    }
-    pcts = rs_percentiles(gains, benchmark_gain or 0.0)
+    if args.fixture_dir:
+        # fixture 模式：对全部 fixture 数据计算 gains/RS 分位（在线模式
+        # 已在上文按全市场基准算好）
+        gains = {
+            code: g
+            for code, (_n, closes, _b) in price_data.items()
+            if (g := period_gain(closes)) is not None
+        }
+        pcts = rs_percentiles(gains, benchmark_gain or 0.0)
 
     results: list[dict] = []
     for code, (name, closes, bars) in price_data.items():

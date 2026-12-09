@@ -40,6 +40,39 @@ def _dates(df):
     return list(df["date"].dt.strftime("%Y-%m-%d"))
 
 
+def test_load_cached_bars_reads_without_network(tmp_path, monkeypatch):
+    """load_cached_bars 只读缓存文件，无缓存返回 None，不触发网络。"""
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+
+    def _boom(*a, **k):  # 若联网则测试失败
+        raise AssertionError("load_cached_bars 不应触发网络请求")
+
+    monkeypatch.setattr(dl, "_fetch_bars", _boom)
+    assert dl.load_cached_bars("600001") is None
+    _bars_with_closes(["2026-12-07", "2026-12-08"], [10.0, 11.0]).to_csv(
+        tmp_path / "600001.csv", index=False
+    )
+    bars = dl.load_cached_bars("600001")
+    assert bars is not None and len(bars) == 2
+    assert list(bars["close"]) == [10.0, 11.0]
+
+
+def test_update_bars_cache_skips_fresh_cache(tmp_path, monkeypatch):
+    """缓存已到目标日期的票：不联网、不 sleep（全市场刷新的性能前提）。"""
+    monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
+    monkeypatch.setattr(dl, "_today", lambda: "20261209")
+    monkeypatch.setattr(dl, "_session_complete", lambda: False)  # 盘中：目标日期=昨天 12-08
+    _bars(["2026-12-07", "2026-12-08"]).to_csv(tmp_path / "600001.csv", index=False)
+
+    def _boom(*a, **k):
+        raise AssertionError("缓存已新鲜的票不应联网")
+
+    monkeypatch.setattr(dl, "_fetch_bars", _boom)
+    monkeypatch.setattr(dl.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("不应 sleep")))
+    result = dl.update_bars_cache(["600001"])
+    assert result == {"ok": 1, "failed": []}
+
+
 def test_intraday_run_does_not_persist_today_bar(tmp_path, monkeypatch):
     monkeypatch.setattr(dl, "BARS_DIR", tmp_path)
     monkeypatch.setattr(dl, "_today", lambda: "20261203")
