@@ -91,6 +91,7 @@ def to_json_dict(gate: GateResult) -> dict:
                 "data_error": r.data_error,
                 "dd_active": [asdict(d) for d in r.dd_records],
                 "momentum": r.momentum,
+                "amp_ratio": r.amp_ratio,
             }
             for r in gate.index_results
         ],

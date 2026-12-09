@@ -23,6 +23,31 @@ ORDER_VALID_DAYS = 10
 DEFAULT_CHASE_CAP_PCT = 5.0
 MAX_FILL_RISK_PCT = 7.0  # 混合锚定：跳空成交时真实风险封顶 7%（回测验证 ABM 最优）
 
+# 波动率聚集 → 风险缩放（图谱验证：高波动日 t=21~28，后5日仍是高波动）
+# 振幅比 = 当日振幅 / 前5日振幅均值；≥2.0 为高波动，≥3.0 为极端
+VOL_SCALE_HIGH = 2.0   # 高波动阈值
+VOL_SCALE_EXTREME = 3.0  # 极端高波动阈值
+VOL_SCALE_HIGH_FACTOR = 0.5   # 高波动 → 风险预算 ×0.5
+VOL_SCALE_EXTREME_FACTOR = 0.3  # 极端 → ×0.3（下限，不全否决）
+
+
+def volatility_scaler(amp_ratio: float | None) -> float:
+    """按波动率聚集效应缩放风险预算（高波动日降仓）。
+
+    amp_ratio = 当日振幅 / 前5日振幅均值（None=无数据→不缩放）。
+    返回 risk_pct 的缩放因子：≤1.0→×1.0，1.0~2.0 线性→0.5，≥2.0→0.5，≥3.0→0.3。
+    """
+    if amp_ratio is None:
+        return 1.0
+    if amp_ratio <= VOL_SCALE_HIGH * 0.5:
+        return 1.0
+    if amp_ratio >= VOL_SCALE_EXTREME:
+        return VOL_SCALE_EXTREME_FACTOR
+    if amp_ratio >= VOL_SCALE_HIGH:
+        return VOL_SCALE_HIGH_FACTOR
+    # 1.0~2.0 线性插值 1.0→0.5
+    return round(1.0 - (amp_ratio - 1.0) * (1.0 - VOL_SCALE_HIGH_FACTOR), 2)
+
 
 def stop_pct(depth_pct: float) -> float:
     return round(min(max(depth_pct * 1.2, 3.0), 10.0), 2)
@@ -53,12 +78,16 @@ def plan_trade(
     max_position_pct: float,
     turnover_wan: float | None = None,
     chase_cap_pct: float | None = DEFAULT_CHASE_CAP_PCT,
+    amp_ratio: float | None = None,
 ) -> dict:
     sp = stop_pct(final_depth_pct if final_depth_pct else 5.0)
+    # 波动率聚集缩放：高波动日降低风险预算（图谱：t=21~28）
+    vol_scale = volatility_scaler(amp_ratio)
+    scaled_risk_pct = risk_pct * vol_scale
     # 参考止损：假设按 pivot 成交（此时 entry 锚定 = pivot 锚定，数值相同）
     stop = round(pivot * (1 - sp / 100), 2)
     risk_per_share = round(pivot - stop, 2)
-    budget = account * risk_pct / 100
+    budget = account * scaled_risk_pct / 100
     shares = int((budget / risk_per_share) // LOT) * LOT if risk_per_share > 0 else 0
     capped_by = "risk_budget"
     max_shares = int((account * max_position_pct / 100 / pivot) // LOT) * LOT
@@ -77,6 +106,11 @@ def plan_trade(
         notes.append(f"开盘超买点 {chase_cap_pct}% 放弃本次交易（追高上限）")
     if turnover_wan is not None and turnover_wan < 500:
         notes.append("成交额偏低（<500 万），注意冲击成本")
+    if vol_scale < 1.0:
+        notes.append(
+            f"⚠️ 高波动日（振幅比 {amp_ratio}），风险预算缩放 ×{vol_scale}"
+            f"（{risk_pct}%→{scaled_risk_pct}%，波动率聚集保护）"
+        )
     return {
         "entry": pivot,
         "order_type": "buy_stop",
@@ -92,5 +126,7 @@ def plan_trade(
         "target_3r": round(pivot + 3 * risk_per_share, 2),
         "capped_by": capped_by,
         "turnover_wan": turnover_wan,
+        "vol_scale": vol_scale,
+        "scaled_risk_pct": round(scaled_risk_pct, 3),
         "notes": notes,
     }

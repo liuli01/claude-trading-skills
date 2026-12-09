@@ -45,6 +45,25 @@ def _compute_momentum(bars: pd.DataFrame) -> dict:
     return {"up_streak": up_streak, "down_streak": down_streak, "deviation_pct": deviation}
 
 
+def _compute_amp_ratio(bars: pd.DataFrame, lookback: int = 5) -> float | None:
+    """当日振幅 / 前 lookback 日振幅均值（波动率聚集效应，图谱 t=21~28）。
+
+    振幅 = (high - low) / 前收。None = 数据不足。
+    """
+    if len(bars) < lookback + 2 or "high" not in bars.columns or "low" not in bars.columns:
+        return None
+    high = bars["high"].astype(float)
+    low = bars["low"].astype(float)
+    prev_close = bars["close"].astype(float).shift(1)
+    amp = (high - low) / prev_close * 100
+    amp_ma = amp.shift(1).rolling(lookback).mean()
+    today_amp = amp.iloc[-1]
+    today_ma = amp_ma.iloc[-1]
+    if pd.isna(today_amp) or pd.isna(today_ma) or today_ma == 0:
+        return None
+    return round(float(today_amp / today_ma), 2)
+
+
 def evaluate_index(cfg: IndexConfig, bars: pd.DataFrame) -> IndexResult:
     """评估单指数：派发日计数、MA50 位置、FTD 状态、风险等级。"""
     base = dict(
@@ -83,6 +102,7 @@ def evaluate_index(cfg: IndexConfig, bars: pd.DataFrame) -> IndexResult:
 
     risk = rc.classify_risk(counts["d5"], counts["d15"], counts["d25"], below_ma50)
     momentum = _compute_momentum(bars)
+    amp_ratio = _compute_amp_ratio(bars)
     return IndexResult(
         symbol=cfg.symbol,
         name=cfg.name,
@@ -102,6 +122,7 @@ def evaluate_index(cfg: IndexConfig, bars: pd.DataFrame) -> IndexResult:
         },
         dd_records=[r for r in dds if r.status == "active"],
         momentum=momentum,
+        amp_ratio=amp_ratio,
     )
 
 

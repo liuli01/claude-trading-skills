@@ -97,3 +97,46 @@ def test_plan_chase_cap_disabled():
     )
     assert plan["chase_cap_pct"] is None
     assert "追高" not in " ".join(plan["notes"])
+
+
+# ── 波动率聚集 → 风险预算缩放（图谱：高波动日 t=21~28，降仓保护）──
+
+
+def test_volatility_scaler_low_vol_no_reduction():
+    """低波动（振幅比≤1.0）→ 风险不缩放（×1.0）。"""
+    assert bp.volatility_scaler(amp_ratio=0.8) == 1.0
+
+
+def test_volatility_scaler_high_vol_reduces_risk():
+    """高波动（振幅比≥2.0）→ 风险缩放到 0.5（降半仓）。"""
+    assert bp.volatility_scaler(amp_ratio=2.5) == 0.5
+
+
+def test_volatility_scaler_extreme_vol_floor():
+    """极端高波动（振幅比≥3.0）→ 风险缩放到 0.3（下限，不全否决）。"""
+    assert bp.volatility_scaler(amp_ratio=4.0) == 0.3
+
+
+def test_volatility_scaler_mid_transition():
+    """中过渡（振幅比 1.0~2.0）→ 线性插值 1.0→0.5。"""
+    s = bp.volatility_scaler(amp_ratio=1.5)
+    assert 0.6 <= s <= 0.8  # 1.5 在 1.0→2.0 中点，约 0.75
+
+
+def test_volatility_scaler_none_passthrough():
+    """amp_ratio=None（无数据）→ 不缩放（×1.0，不阻断）。"""
+    assert bp.volatility_scaler(amp_ratio=None) == 1.0
+
+
+def test_plan_trade_with_volatility_scale():
+    """高波动日 risk_pct 应被缩放，shares 相应减少。"""
+    plan_normal = bp.plan_trade(
+        pivot=20.0, final_depth_pct=5.0, account=100000, risk_pct=1.0, max_position_pct=20.0
+    )
+    plan_highvol = bp.plan_trade(
+        pivot=20.0, final_depth_pct=5.0, account=100000, risk_pct=1.0, max_position_pct=20.0,
+        amp_ratio=3.0,
+    )
+    assert plan_highvol["shares"] < plan_normal["shares"]
+    assert plan_highvol["vol_scale"] == 0.3
+    assert "高波动" in " ".join(plan_highvol["notes"])

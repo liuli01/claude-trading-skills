@@ -54,6 +54,7 @@ class IndexResult:
     dd_records: list[DDRecord] = field(default_factory=list)
     data_error: str | None = None
     momentum: dict = field(default_factory=lambda: {"up_streak": 0, "down_streak": 0, "deviation_pct": None})
+    amp_ratio: float | None = None  # 当日振幅/前5日均（波动率聚集，None=数据不足）
 
 
 @dataclass

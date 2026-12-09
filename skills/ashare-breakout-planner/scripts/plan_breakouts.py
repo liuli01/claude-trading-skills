@@ -132,6 +132,15 @@ def main(argv: list[str] | None = None) -> int:
     if gate:
         cap = min(cap, float(gate.get("position_cap_pct", 100)))
 
+    # 波动率聚集 → 风险缩放：取三指数中最大 amp_ratio（保守口径，图谱 t=21~28）
+    index_amp = None
+    if gate:
+        amps = [ix.get("amp_ratio") for ix in gate.get("indices", []) if ix.get("amp_ratio")]
+        if amps:
+            index_amp = max(amps)
+            if index_amp >= 2.0:
+                print(f"警告: 指数高波动（最大振幅比 {index_amp}），风险预算将缩放", file=sys.stderr)
+
     # 外盘状态：RISK_ON 才执行买入（回测验证 §5/§8）；缺失不阻断链路
     gsig = None
     if not args.no_global:
@@ -159,6 +168,7 @@ def main(argv: list[str] | None = None) -> int:
             risk_pct=args.risk_pct,
             max_position_pct=cap,
             chase_cap_pct=args.chase_cap_pct if args.chase_cap_pct > 0 else None,
+            amp_ratio=index_amp,
         )
         plans.append(
             {
