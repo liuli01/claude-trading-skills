@@ -35,18 +35,17 @@ def volatility_scaler(amp_ratio: float | None) -> float:
     """按波动率聚集效应缩放风险预算（高波动日降仓）。
 
     amp_ratio = 当日振幅 / 前5日振幅均值（None=无数据→不缩放）。
-    返回 risk_pct 的缩放因子：≤1.0→×1.0，1.0~2.0 线性→0.5，≥2.0→0.5，≥3.0→0.3。
+    返回 risk_pct 的缩放因子：≤1.5→×1.0，1.5~2.0 线性→0.5，
+    2.0~3.0 线性→0.5~0.3，≥3.0→×0.3（下限，不全否决）。
     """
-    if amp_ratio is None:
-        return 1.0
-    if amp_ratio <= VOL_SCALE_HIGH * 0.5:
+    if amp_ratio is None or amp_ratio <= 1.5:
         return 1.0
     if amp_ratio >= VOL_SCALE_EXTREME:
         return VOL_SCALE_EXTREME_FACTOR
     if amp_ratio >= VOL_SCALE_HIGH:
         return VOL_SCALE_HIGH_FACTOR
-    # 1.0~2.0 线性插值 1.0→0.5
-    return round(1.0 - (amp_ratio - 1.0) * (1.0 - VOL_SCALE_HIGH_FACTOR), 2)
+    # 1.5~2.0 线性插值 1.0→0.5
+    return round(1.0 - (amp_ratio - 1.5) * (1.0 - VOL_SCALE_HIGH_FACTOR) / 0.5, 2)
 
 
 def stop_pct(depth_pct: float) -> float:

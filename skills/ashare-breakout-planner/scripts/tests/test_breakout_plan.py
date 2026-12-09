@@ -118,9 +118,9 @@ def test_volatility_scaler_extreme_vol_floor():
 
 
 def test_volatility_scaler_mid_transition():
-    """中过渡（振幅比 1.0~2.0）→ 线性插值 1.0→0.5。"""
-    s = bp.volatility_scaler(amp_ratio=1.5)
-    assert 0.6 <= s <= 0.8  # 1.5 在 1.0→2.0 中点，约 0.75
+    """中过渡（振幅比 1.5~2.0）→ 线性插值 1.0→0.5。1.7 约 0.8。"""
+    s = bp.volatility_scaler(amp_ratio=1.7)
+    assert 0.7 <= s <= 0.9  # 1.7 在 1.5→2.0 的 40% 处，约 0.8
 
 
 def test_volatility_scaler_none_passthrough():
