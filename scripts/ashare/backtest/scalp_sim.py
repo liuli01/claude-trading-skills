@@ -41,6 +41,8 @@ VOL_WIN = 20
 
 GRID_LOW_WIN = [30, 60, 120]
 GRID_STOP: list[float | None] = [None, 4.0]
+GRID_TRIGGER = [-1.0, -2.0, -3.0]  # 盘中触发跌幅（按指数波动率可调）
+GRID_TARGET = [1.0, 2.0, 3.0]  # T+1/T+2 止盈目标
 
 INDICES = [("sh000001", "上证指数"), ("sz399006", "创业板指"), ("sh000688", "科创50")]
 
@@ -149,24 +151,47 @@ def render_markdown(results: dict, date_str: str) -> str:
     lines = [
         f"# 恐慌日抄底快进快出回测（{date_str}）",
         "",
-        "> 策略：阶段性低点（收盘 ≤ 前 N 日最低收盘 ×1.03）+ 盘中跌 ≤-3% 触价买入"
-        "（入场价=前收×0.97），T+1/T+2 盘中涨 +3% 卖出，到期按 T+2 收盘退出。"
+        "> 策略：阶段性低点（收盘 ≤ 前 N 日最低收盘 ×1.03）+ 盘中跌 ≤trigger 触价买入"
+        "（入场价=前收×(1+trigger)），T+1/T+2 盘中涨 target 卖出，到期按 T+2 收盘退出。"
         "T+1 规则：买入当日不可卖。成本往返 0.05%。",
         "",
-        "| 指数 | 低点窗口 | 量能组 | 止损 | 次数 | 胜率 | 均值 | 中位 | t 值 | 最差 |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "## 全局领先（n≥10，按 t 值排序前 15）",
+        "",
+        "| 指数 | 低点窗口 | 触发% | 目标% | 量能组 | 止损 | 次数 | 胜率 | 均值 | t 值 | 最差 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     rows = []
     for idx_name, combos in results.items():
         for c in combos:
             rows.append((idx_name, c))
-    for idx_name, c in rows:
+    big = [r for r in rows if (r[1]["summary"]["n"] or 0) >= 10]
+    big.sort(key=lambda x: (x[1]["summary"]["t_stat"] or 0), reverse=True)
+    for idx_name, c in big[:15]:
         s = c["summary"]
         lines.append(
-            f"| {idx_name} | {c['low_win']}日 | {c['vol_group']} | {_fmt_stop(c['stop'])} | "
-            f"{s['n']} | {_fmt_wr(s['win_rate'])} | {_fmt_pct(s['avg_pct'])} | "
-            f"{_fmt_pct(s['median_pct'])} | {_fmt_t(s['t_stat'])} | {_fmt_pct(s['worst_pct'])} |"
+            f"| {idx_name} | {c['low_win']}日 | {c['trigger']} | {c['target']} | {c['vol_group']} | "
+            f"{_fmt_stop(c['stop'])} | {s['n']} | {_fmt_wr(s['win_rate'])} | "
+            f"{_fmt_pct(s['avg_pct'])} | {_fmt_t(s['t_stat'])} | {_fmt_pct(s['worst_pct'])} |"
         )
+    lines += [
+        "",
+        "## 对照基准（120 日窗口 + 放量组 + 无止损：触发 × 目标）",
+        "",
+        "| 指数 | 触发% | 目标% | 次数 | 胜率 | 均值 | t 值 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for idx_name, combos in results.items():
+        ref = [
+            c
+            for c in combos
+            if c["low_win"] == 120 and c["vol_group"] == "放量≥1.2" and c["stop"] is None
+        ]
+        for c in ref:
+            s = c["summary"]
+            lines.append(
+                f"| {idx_name} | {c['trigger']} | {c['target']} | {s['n']} | "
+                f"{_fmt_wr(s['win_rate'])} | {_fmt_pct(s['avg_pct'])} | {_fmt_t(s['t_stat'])} |"
+            )
     lines.append("")
     return "\n".join(lines) + "\n"
 
@@ -195,23 +220,34 @@ def main(argv: list[str] | None = None) -> int:
             continue
         df = pd.read_csv(path, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
         combos = []
-        for low_win, stop in product(GRID_LOW_WIN, GRID_STOP):
+        for low_win, trigger, target, stop in product(
+            GRID_LOW_WIN, GRID_TRIGGER, GRID_TARGET, GRID_STOP
+        ):
             for gname, kw in [
                 ("放量≥1.2", {"vol_th": 1.2}),
                 ("全部", {}),
                 ("缩量<0.8", {"vol_below": 0.8}),
             ]:
-                sig = find_intraday_signals(df, low_win=low_win, **kw)
-                trades = simulate_scalp(df, sig, stop_pct=stop)
+                sig = find_intraday_signals(df, low_win=low_win, trigger_th=trigger, **kw)
+                trades = simulate_scalp(df, sig, trigger_th=trigger, target_pct=target, stop_pct=stop)
                 s = summarize(trades)
                 combos.append(
-                    {"low_win": low_win, "vol_group": gname, "stop": stop, "summary": s}
+                    {
+                        "low_win": low_win,
+                        "trigger": trigger,
+                        "target": target,
+                        "vol_group": gname,
+                        "stop": stop,
+                        "summary": s,
+                    }
                 )
                 for t in trades:
                     all_rows.append(
                         {
                             "index": name,
                             "low_win": low_win,
+                            "trigger": trigger,
+                            "target": target,
                             "vol_group": gname,
                             "stop": _fmt_stop(stop),
                             **t,
