@@ -9,7 +9,40 @@ import risk_classifier as rc
 from models import GateResult, IndexConfig, IndexResult
 
 MA_WINDOW = 50
+MA20_WINDOW = 20
 DD_PRESSURE_COUNT = 5  # 确认上升趋势中，活跃派发日达到该数即视为承压
+OVERBOUGHT_TH = 8.0  # 乖离MA20 ≥+8% → 超买（图谱验证：超买继续涨，非卖出信号）
+OVERSOLD_TH = -8.0  # 乖离MA20 ≤-8% → 极端超卖（弱反弹）
+UP_STREAK_NOTE_TH = 5  # 连涨≥5日 → 动量确认备注（图谱：+3.22%/77%/t=4.96）
+
+
+def _compute_momentum(bars: pd.DataFrame) -> dict:
+    """计算动量指标：连涨/连跌天数 + 乖离MA20（图谱验证过的动量市场信号）。"""
+    closes = bars["close"].astype(float)
+    n = len(closes)
+    up_streak = down_streak = 0
+    if n >= 2:
+        rets = closes.diff()
+        # 从最后一根往前数连续同向
+        last_dir = 0  # 1=涨, -1=跌, 0=平
+        for i in range(n - 1, 0, -1):
+            d = rets.iloc[i]
+            cur_dir = 1 if d > 0 else (-1 if d < 0 else 0)
+            if cur_dir == 0:
+                break
+            if last_dir == 0:
+                last_dir = cur_dir
+            elif cur_dir != last_dir:
+                break
+            if cur_dir == 1:
+                up_streak += 1
+            else:
+                down_streak += 1
+    deviation = None
+    if n >= MA20_WINDOW:
+        ma20 = float(closes.rolling(MA20_WINDOW).mean().iloc[-1])
+        deviation = round((closes.iloc[-1] / ma20 - 1) * 100, 2)
+    return {"up_streak": up_streak, "down_streak": down_streak, "deviation_pct": deviation}
 
 
 def evaluate_index(cfg: IndexConfig, bars: pd.DataFrame) -> IndexResult:
@@ -49,6 +82,7 @@ def evaluate_index(cfg: IndexConfig, bars: pd.DataFrame) -> IndexResult:
         )
 
     risk = rc.classify_risk(counts["d5"], counts["d15"], counts["d25"], below_ma50)
+    momentum = _compute_momentum(bars)
     return IndexResult(
         symbol=cfg.symbol,
         name=cfg.name,
@@ -67,6 +101,7 @@ def evaluate_index(cfg: IndexConfig, bars: pd.DataFrame) -> IndexResult:
             "ftd_gain_pct": cfg.ftd_gain_pct,
         },
         dd_records=[r for r in dds if r.status == "active"],
+        momentum=momentum,
     )
 
 
@@ -89,6 +124,21 @@ def build_gate(results: list[IndexResult], date: str) -> GateResult:
             )
         if r.ftd_detail.get("under_pressure"):
             notes.append(f"⚠️ {r.name} 上升趋势承压（派发日密集/跌破MA50或FTD日低点）")
+        # 动量指标备注（图谱验证：A股是动量市场）
+        m = r.momentum
+        if m["up_streak"] >= UP_STREAK_NOTE_TH:
+            notes.append(
+                f"📈 {r.name} 连涨{m['up_streak']}日（动量确认，图谱：连涨≥5日后5日+3.22%/77%）"
+            )
+        dev = m["deviation_pct"]
+        if dev is not None and dev >= OVERBOUGHT_TH:
+            notes.append(
+                f"🔥 {r.name} 乖离MA20 {dev}%（超买；图谱：超买继续涨，非卖出信号）"
+            )
+        elif dev is not None and dev <= OVERSOLD_TH:
+            notes.append(
+                f"❄️ {r.name} 乖离MA20 {dev}%（极端超卖；图谱：弱反弹，观察级）"
+            )
     if not notes:
         notes.append("无 FTD 信号；闸门等级由派发日计数驱动")
     return GateResult(

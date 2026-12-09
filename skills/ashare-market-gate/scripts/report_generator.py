@@ -32,8 +32,8 @@ def render_markdown(gate: GateResult) -> str:
         "",
         "## 各指数状态",
         "",
-        "| 指数 | 收盘 | 派发日 d5/d15/d25 | MA50 | FTD 状态 | 风险 |",
-        "|---|---|---|---|---|---|",
+        "| 指数 | 收盘 | 派发日 d5/d15/d25 | MA50 | FTD 状态 | 连涨/跌 | 乖离MA20 | 风险 |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in gate.index_results:
         ma = ("下方 ⚠️" if r.below_ma50 else "上方") if r.below_ma50 is not None else "—"
@@ -43,8 +43,11 @@ def render_markdown(gate: GateResult) -> str:
             ftd_cn += f" 第{day}天"
         if r.data_error:
             ftd_cn = f"数据缺失（{r.data_error}）"
+        m = r.momentum
+        streak = f"涨{m['up_streak']}" if m["up_streak"] > 0 else (f"跌{m['down_streak']}" if m["down_streak"] > 0 else "—")
+        dev = f"{m['deviation_pct']}%" if m["deviation_pct"] is not None else "—"
         lines.append(
-            f"| {r.name} | {r.close:,.2f} | {r.d5}/{r.d15}/{r.d25} | {ma} | {ftd_cn} | {r.risk_level} |"
+            f"| {r.name} | {r.close:,.2f} | {r.d5}/{r.d15}/{r.d25} | {ma} | {ftd_cn} | {streak} | {dev} | {r.risk_level} |"
         )
 
     lines += ["", "## 备注", ""]
@@ -87,6 +90,7 @@ def to_json_dict(gate: GateResult) -> dict:
                 "ftd_detail": r.ftd_detail,
                 "data_error": r.data_error,
                 "dd_active": [asdict(d) for d in r.dd_records],
+                "momentum": r.momentum,
             }
             for r in gate.index_results
         ],

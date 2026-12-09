@@ -53,6 +53,7 @@ class IndexResult:
     ftd_detail: dict = field(default_factory=dict)
     dd_records: list[DDRecord] = field(default_factory=list)
     data_error: str | None = None
+    momentum: dict = field(default_factory=lambda: {"up_streak": 0, "down_streak": 0, "deviation_pct": None})
 
 
 @dataclass
