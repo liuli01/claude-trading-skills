@@ -1,5 +1,5 @@
 @echo off
-REM A-share close pipeline (run after 15:35): gate -> momentum -> stockbee -> VCP -> global -> breakout plans -> tracker -> kc50 panic watch -> volume regime -> contrarian chain (news failure -> gate) -> theme detector -> episodic pivot.
+REM A-share close pipeline (run after 15:35): gate -> momentum -> stockbee -> VCP -> global -> breakout plans -> tracker -> kc50 panic watch -> volume regime -> contrarian chain (news failure -> gate) -> theme detector -> episodic pivot -> breadth -> macro regime -> market top detector.
 REM Order matters: the gate file feeds every downstream screener; the global signal
 REM gates breakout plan actionability (VCP buys only on RISK_ON days).
 REM Bar source is pinned to Tencent: Eastmoney rate-limits hard after repeated runs
@@ -38,6 +38,9 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-contrarian-gate\scripts\build_contrarian_gate.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-theme-detector\scripts\detect_themes.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-episodic-pivot\scripts\screen_episodic_pivots.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-breadth\scripts\breadth_dashboard.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-macro-regime\scripts\detect_macro_regime.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-market-top-detector\scripts\detect_market_top.py --output-dir reports\ >> "%LOG%" 2>&1
 
 popd
 endlocal
