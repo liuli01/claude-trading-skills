@@ -1,0 +1,103 @@
+"""open_auction_advice 开盘竞价建议测试（TDD 先行）。
+
+规则（历史验证：高开日盘中平均下探 1.6~4.1%，盘中+1%限价仅 29~55%
+能成交，收盘收跌概率 45~69%）：
+- 开盘缺口 ≥2%：SELL_STRONG「开盘直接卖」
+- 开盘缺口 1~2%：SELL「开盘直接卖」
+- 0.5~1%：WATCH「观察，不触发」
+- <0.5%：HOLD「未高开，不触发」
+- 竞价未定型（open=0）：用现价代理并标注
+
+同时输出三大指数开盘缺口作为市场背景。
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import open_auction_advice as oa
+
+
+def test_decide_strong_sell():
+    level, advice = oa.decide(2.5)
+    assert level == "SELL_STRONG"
+    assert "开盘" in advice and "卖" in advice
+
+
+def test_decide_sell():
+    level, advice = oa.decide(1.2)
+    assert level == "SELL"
+    assert "开盘" in advice
+
+
+def test_decide_boundary_one_percent():
+    level, _ = oa.decide(1.0)
+    assert level == "SELL"  # ≥1% 触发
+
+
+def test_decide_watch():
+    level, _ = oa.decide(0.8)
+    assert level == "WATCH"
+
+
+def test_decide_hold():
+    level, advice = oa.decide(-0.5)
+    assert level == "HOLD"
+    assert "不触发" in advice
+
+
+def test_decide_hold_flat():
+    level, _ = oa.decide(0.0)
+    assert level == "HOLD"
+
+
+def test_parse_quote_line():
+    # 腾讯行情行：0~1名称，2代码，3现价，4昨收，5今开，33最高，34最低，32涨跌%
+    line = 'v_sh601083="1~锦江航运~601083~14.72~14.78~14.77~31365~17816~13412~14.03~4~14.02~24~14.01~59~14.00~198~13.99~10~14.06~34~14.07~9~14.09~107~14.10~9~14.11~6~~20261210094312~-0.06~-0.41~14.84~14.55~14.72/31365/216420453~31365~21642~0.05~15.12~~14.84~14.55~1.04~6478.02~7177.14~3.28~103.63~84.79~2.05~130~14.51~13.00~16.33~~~-0.17~21642.0453~0.0000~0~   A~GP-A~27.21~1.69~4.47~21.23~7.53~95.51~67.56~0.34~6.83~9.65~6887112834~7630380988~28.26~29.86~6887112834~~~21.21~-0.10~~CNY~0~~93.95~58~";'
+    q = oa.parse_quote(lines=[line])["sh601083"]
+    assert q["name"] == "锦江航运"
+    assert q["price"] == 14.72
+    assert q["prev_close"] == 14.78
+    assert q["open"] == 14.77
+
+
+def test_gap_uses_open():
+    q = {"prev_close": 10.0, "open": 10.15, "price": 10.10}
+    assert abs(oa.gap_pct(q) - 1.5) < 1e-9
+
+
+def test_gap_pre_auction_uses_price_with_flag():
+    q = {"prev_close": 10.0, "open": 0.0, "price": 10.15}
+    gap, settled = oa.gap_pct(q, return_flag=True)
+    assert abs(gap - 1.5) < 1e-9
+    assert settled is False
+
+
+def test_render_contains_holding_and_rule():
+    holdings = [
+        {
+            "symbol": "sh601083",
+            "name": "锦江航运",
+            "cost": 14.731,
+            "shares": 1700,
+            "price": 14.72,
+            "prev_close": 14.78,
+            "open": 14.77,
+            "gap": -0.07,
+            "settled": True,
+            "level": "HOLD",
+            "advice": "未高开：不触发开盘卖",
+        }
+    ]
+    indices = [{"name": "上证指数", "gap": 0.32, "price": 3635.42, "chg": 0.01}]
+    md = oa.render_markdown(holdings, indices, "20261210")
+    assert "锦江航运" in md
+    assert "HOLD" in md
+    assert "上证指数" in md
+    assert "高开" in md
+
+
+def test_render_empty_holdings():
+    md = oa.render_markdown([], [], "20261210")
+    assert "无持仓" in md or "无" in md

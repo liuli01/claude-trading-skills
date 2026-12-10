@@ -14,9 +14,11 @@ if not exist "%HERE%run_premarket.bat" (
     exit /b 1
 )
 
+REM Premarket at 09:26 (not 09:20): the open-auction sell advice needs the
+REM 09:25 call-auction match price to compute the opening gap.
 schtasks /Create /TN "A-share Premarket" /F ^
     /TR "\"%HERE%run_premarket.bat\"" ^
-    /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 09:20
+    /SC WEEKLY /D MON,TUE,WED,THU,FRI /ST 09:26
 
 schtasks /Create /TN "A-share Sentinel" /F ^
     /TR "\"%HERE%run_sentinel.bat\"" ^
