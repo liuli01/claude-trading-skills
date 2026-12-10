@@ -1,5 +1,5 @@
 @echo off
-REM A-share close pipeline (run after 15:35): gate -> momentum -> stockbee -> VCP -> global -> breakout plans -> tracker -> kc50 panic watch.
+REM A-share close pipeline (run after 15:35): gate -> momentum -> stockbee -> VCP -> global -> breakout plans -> tracker -> kc50 panic watch -> volume regime -> contrarian chain (news failure -> gate).
 REM Order matters: the gate file feeds every downstream screener; the global signal
 REM gates breakout plan actionability (VCP buys only on RISK_ON days).
 REM Bar source is pinned to Tencent: Eastmoney rate-limits hard after repeated runs
@@ -34,6 +34,8 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% scripts\ashare\track_plans.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\kc50_panic_watch.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\volume_regime_matrix.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-news-reaction-failure\scripts\detect_news_failure.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-contrarian-gate\scripts\build_contrarian_gate.py --output-dir reports\ >> "%LOG%" 2>&1
 
 popd
 endlocal
