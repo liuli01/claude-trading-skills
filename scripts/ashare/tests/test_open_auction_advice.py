@@ -52,6 +52,24 @@ def test_decide_hold_flat():
     assert level == "HOLD"
 
 
+def test_decide_hold_tailwind_when_market_gaps_up():
+    # 个股未高开但指数高开≥1%：顺风日不卖在开盘，等尾盘
+    level, advice = oa.decide(-0.07, market_gap_up=True)
+    assert level == "HOLD_TAILWIND"
+    assert "尾盘" in advice
+
+
+def test_decide_own_gap_beats_tailwind():
+    # 个股自身高开≥1% 时，即使指数顺风也按个股规则开盘卖
+    level, _ = oa.decide(1.5, market_gap_up=True)
+    assert level == "SELL"
+
+
+def test_decide_mid_gap_with_tailwind_still_watch():
+    level, _ = oa.decide(0.7, market_gap_up=True)
+    assert level == "WATCH"
+
+
 def test_parse_quote_line():
     # 腾讯行情行：0~1名称，2代码，3现价，4昨收，5今开，33最高，34最低，32涨跌%
     line = 'v_sh601083="1~锦江航运~601083~14.72~14.78~14.77~31365~17816~13412~14.03~4~14.02~24~14.01~59~14.00~198~13.99~10~14.06~34~14.07~9~14.09~107~14.10~9~14.11~6~~20261210094312~-0.06~-0.41~14.84~14.55~14.72/31365/216420453~31365~21642~0.05~15.12~~14.84~14.55~1.04~6478.02~7177.14~3.28~103.63~84.79~2.05~130~14.51~13.00~16.33~~~-0.17~21642.0453~0.0000~0~   A~GP-A~27.21~1.69~4.47~21.23~7.53~95.51~67.56~0.34~6.83~9.65~6887112834~7630380988~28.26~29.86~6887112834~~~21.21~-0.10~~CNY~0~~93.95~58~";'

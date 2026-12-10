@@ -32,9 +32,10 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 INDEX_SYMBOLS = [("sh000001", "上证指数"), ("sz399006", "创业板指"), ("sh000688", "科创50")]
 
 RULE_TEXT = (
-    "规则（历史验证）：持仓遇高开 ≥1% → 开盘价直接卖；高开≥2% 无条件卖"
-    "（收跌概率53~69%）。不挂盘中+1%限价单——高开日仅29~55%能冲过+1%，"
-    "未成交吃收盘亏损，期望为负。"
+    "规则（历史验证）：① 个股自身高开 ≥1% → 开盘价直接卖（全样本中位-0.20%缺口回吐，"
+    "高开≥2%收跌概率53~69%）；不挂盘中+1%限价单——仅29~55%能冲过+1%。"
+    "② 个股未高开但指数高开≥1% → 不卖在开盘：顺风日平开个股收盘vs开盘中位+0.45%"
+    "（收跌概率40% vs 基线50%），倾向尾盘再评估（样本仅3个事件日，方向性证据）。"
 )
 
 
@@ -82,14 +83,19 @@ def gap_pct(q: dict, return_flag: bool = False):
     return (round(gap, 2), settled) if return_flag else round(gap, 2)
 
 
-def decide(gap: float) -> tuple[str, str]:
-    """缺口 → (级别, 建议)。"""
+def decide(gap: float, market_gap_up: bool = False) -> tuple[str, str]:
+    """缺口 → (级别, 建议)。market_gap_up=True 表示指数高开≥1%的顺风日。"""
     if gap >= 2.0:
         return "SELL_STRONG", "高开≥2%：开盘价直接卖（历史收跌概率53~69%，无条件执行）"
     if gap >= 1.0:
         return "SELL", "高开≥1%：开盘价直接卖（盘中平均下探1.6~2.5%，别等冲高）"
     if gap >= 0.5:
         return "WATCH", "高开0.5~1%：未达触发线，观察不卖；若盘中冲+1%可按计划减仓"
+    if market_gap_up:
+        return "HOLD_TAILWIND", (
+            "个股未高开但指数高开≥1%：不卖在开盘——顺风日平开个股倾向尾盘漂移"
+            "（收盘vs开盘中位+0.45%），等尾盘/次日按原规则评估"
+        )
     return "HOLD", "未高开（<0.5%）：不触发开盘卖，按原持仓规则执行"
 
 
@@ -141,7 +147,7 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str) ->
     if not holdings:
         lines += ["无持仓记录（watchlist 里没有「实仓」条目，或未提供 holdings 文件）。", ""]
         return "\n".join(lines) + "\n"
-    icon = {"SELL_STRONG": "🟥", "SELL": "🔴", "WATCH": "🟡", "HOLD": "⚪"}
+    icon = {"SELL_STRONG": "🟥", "SELL": "🔴", "WATCH": "🟡", "HOLD_TAILWIND": "🟢", "HOLD": "⚪"}
     lines += [
         "| 标的 | 成本 | 昨收 | 今开 | 缺口 | 现价 | 浮动 | 判定 | 建议 |",
         "|---|---|---|---|---|---|---|---|---|",
@@ -191,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
         indices.append({"name": name, "gap": g, "chg": q["chg"]})
 
     rows: list[dict] = []
+    market_gap_up = any(ix["gap"] >= 1.0 for ix in indices)
     for h in holdings:
         q = quotes.get(h["symbol"])
         if not q:
@@ -198,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                          "settled": False, "level": "HOLD", "advice": "行情缺失，按原规则执行"})
             continue
         gap, settled = gap_pct(q, return_flag=True)
-        level, advice = decide(gap)
+        level, advice = decide(gap, market_gap_up=market_gap_up)
         rows.append(
             {
                 **h,
