@@ -1,5 +1,5 @@
 @echo off
-REM A-share premarket snapshot: refresh market gate, then quote the watchlist.
+REM A-share premarket snapshot: refresh market gate, news feed, then quote the watchlist.
 REM Scheduled weekly on trading weekdays at 09:20 (see register_tasks.bat).
 setlocal
 chcp 65001 >nul
@@ -19,6 +19,8 @@ set "PY=py -3"
 set "LOG=logs\ashare_premarket.log"
 echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-market-gate\scripts\market_gate.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\news_feed.py --hours 24 --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-global-signal\scripts\global_signal.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\watch_positions.py >> "%LOG%" 2>&1
 
 popd
