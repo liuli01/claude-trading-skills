@@ -50,8 +50,27 @@ GAP_RANGES = [
     (1.5, np.inf, "≥1.5"),
 ]
 
-INDICES = [("sh000001", "上证指数"), ("sz399006", "创业板指"), ("sh000688", "科创50")]
+INDICES = [("sh000001", "上证指数"), ("sz399006", "创业板指"), ("sh000688", "科创50"), ("sz399001", "深证成指")]
 MIN_CELL = 30
+
+def ensure_bars(path: Path, sym: str) -> pd.DataFrame:
+    """读取日线；缺失或超过3天未更新时用腾讯源刷新（深证成指不在闸门刷新范围内）。"""
+    need = not path.exists()
+    if not need:
+        try:
+            last = pd.read_csv(path, usecols=["date"])["date"].iloc[-1]
+            need = (pd.Timestamp.now().normalize() - pd.Timestamp(last)).days > 3
+        except (ValueError, KeyError, OSError, IndexError):
+            need = True
+    if need:
+        import akshare as ak
+
+        df = ak.stock_zh_index_daily_tx(symbol=sym)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(path, index=False)
+    return pd.read_csv(path, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
+
+
 
 
 def gap_bucket(g: float) -> str:
@@ -173,7 +192,7 @@ def render_markdown(results: dict[str, dict], date_str: str) -> str:
     ]
     for name, r in results.items():
         probs = " | ".join(f"{r['probs'][lbl] * 100:.0f}%" for lbl in BUCKET_LABELS)
-        lines.append(f"| {name} | {r['gap']:+.2f}% | {r['cell']}（n={r['n']}） | {probs} |")
+        lines.append(f"| {name} | {r['gap']:+.2f}% | {r['cell']}（n={r['n']}，截至{r.get('data_date','?')}） | {probs} |")
     lines += [
         "",
         "| 指数 | 涨≥0.5% | 涨≥1% | 涨≥1.5% | 涨≥2% | 跌≥0.5% | 跌≥1% | 跌≥1.5% | 跌≥2% |",
@@ -258,15 +277,13 @@ def main(argv: list[str] | None = None) -> int:
     results: dict[str, dict] = {}
     for sym, name in INDICES:
         p = Path(args.bars_dir) / f"{sym}.csv"
-        if not p.exists():
-            print(f"警告: 缺 {p}，跳过 {name}", file=sys.stderr)
-            continue
-        bars = pd.read_csv(p, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
+        bars = ensure_bars(p, sym)
         gap = gaps.get(sym)
         if gap is None:
             print(f"警告: 未提供 {name} 缺口，跳过", file=sys.stderr)
             continue
         out = forecast(bars, gap)
+        out["data_date"] = str(bars["date"].iloc[-1].date())
         if sym in mids:
             out["midday"] = midday_progress(bars, gap, mids[sym], midvols.get(sym))
         results[name] = out
