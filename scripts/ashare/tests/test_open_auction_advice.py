@@ -164,6 +164,26 @@ def test_playbook_flat():
     assert st["action"] == "NONE"
 
 
+def test_index_context_dist120_with_long_history():
+    import pandas as pd
+
+    n = 140
+    closes = [100.0 + i * 0.1 for i in range(n)]
+    bars = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-01-01", periods=n, freq="D"),
+            "open": closes,
+            "close": closes,
+            "high": [c * 1.01 for c in closes],
+            "low": [c * 0.99 for c in closes],
+            "amount": [1000.0] * n,
+        }
+    )
+    ctx = oa.index_context(bars)
+    assert ctx["dist_low120"] is not None
+    assert ctx["dist_low120"] > 0
+
+
 def test_index_context_from_bars():
     # 从日线序列计算距30日低点与前一日量比
     import pandas as pd
@@ -183,6 +203,7 @@ def test_index_context_from_bars():
     )
     ctx = oa.index_context(bars)
     assert ctx["dist_low30"] is not None
+    assert "dist_low120" in ctx
     assert ctx["vol_ratio_prev"] is not None
     # 末日成交量2000 / 前20日均值1000 = 2.0
     assert abs(ctx["vol_ratio_prev"] - 2.0) < 0.1

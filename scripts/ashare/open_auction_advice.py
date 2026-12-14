@@ -78,8 +78,7 @@ def gap_playbook(gap: float, dist_low30: float | None, vol_ratio_prev: float | N
     if gap < -2.0:
         return {
             "action": "SKIP_BIG_GAP",
-            "advice": "大低开(≤-2%)：不接（跌穿-4%概率70%）；等盘中企稳，科创50/创业板"
-            "若盘中触-3~-3.8%且未破-4%再按个人规则卡评估",
+            "advice": "大低开(≤-2%)：不接（跌穿-4%概率70%）；等盘中企稳后再评估",
         }
     return {"action": "NONE", "advice": "平开（-1%~+0.5%）：无缺口信号"}
 
@@ -93,8 +92,10 @@ def index_context(bars) -> dict:
     vol_col = "amount" if "amount" in bars.columns else "volume"
     v = bars[vol_col].astype(float)
     vol_ratio_prev = float(v.iloc[-1] / v.iloc[-31:-1].mean()) if v.iloc[-31:-1].mean() else None
+    low120 = float(bars["low"].astype(float).tail(120).min()) if len(bars) >= 60 else None
     return {
         "dist_low30": round((last_close / low30 - 1) * 100, 2) if low30 > 0 else None,
+        "dist_low120": round((last_close / low120 - 1) * 100, 2) if low120 else None,
         "vol_ratio_prev": round(vol_ratio_prev, 2) if vol_ratio_prev is not None else None,
     }
 
@@ -200,8 +201,8 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str) ->
         "",
         f"> {GAP_PLAYBOOK_RULE}",
         "",
-        "| 指数 | 今开缺口 | 距30日低点 | 前日量比 | 决策 |",
-        "|---|---|---|---|---|",
+        "| 指数 | 今开缺口 | 距30日低点 | 距120日低点 | 前日量比 | 决策 |",
+        "|---|---|---|---|---|---|",
     ]
     action_icon = {
         "AVOID_CHASE": "🚫",
@@ -216,9 +217,11 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str) ->
         d30 = ix.get("dist_low30")
         vr = ix.get("vol_ratio_prev")
         act = ix.get("action", "NONE")
+        d120 = ix.get("dist_low120")
         lines.append(
             f"| {ix['name']} | {ix['gap']:+.2f}% | "
             f"{'—' if d30 is None else f'{d30:+.1f}%'} | "
+            f"{'—' if d120 is None else f'{d120:+.1f}%'} | "
             f"{'—' if vr is None else f'{vr:.2f}'} | "
             f"{action_icon.get(act, '')} {act} |"
         )
@@ -286,6 +289,12 @@ def main(argv: list[str] | None = None) -> int:
             except (ValueError, KeyError, OSError):
                 pass
         pb = gap_playbook(g, ctx["dist_low30"], ctx["vol_ratio_prev"], is_kc50=(sym == "sh000688"))
+        d120 = ctx.get("dist_low120")
+        if sym in ("sh000688", "sz399006") and d120 is not None and 5 <= d120 <= 20:
+            pb["advice"] += (
+                f"｜距120日低 {d120:.1f}%（5~20%有效带）：若盘中触-3%且未破-4%，"
+                "属个人规则有效区（科创50历史87%/+1.19%；+2%止盈、10日时间止损、仓位≤10%）"
+            )
         indices.append({"name": name, "gap": g, "chg": q["chg"], **ctx, **pb})
 
     rows: list[dict] = []
