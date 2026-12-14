@@ -27,6 +27,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import pandas as pd
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 INDEX_SYMBOLS = [("sh000001", "上证指数"), ("sz399006", "创业板指"), ("sh000688", "科创50")]
@@ -37,6 +39,63 @@ RULE_TEXT = (
     "② 个股未高开但指数高开≥1% → 不卖在开盘：顺风日平开个股收盘vs开盘中位+0.45%"
     "（收跌概率40% vs 基线50%），倾向尾盘再评估（样本仅3个事件日，方向性证据）。"
 )
+
+GAP_PLAYBOOK_RULE = (
+    "缺口决策卡（全历史验证）：高开时——科创50 永不追（高走概率45%/近低37%）；"
+    "距30日低≤5% 不追开盘等回落；脱离低点(>5%)且前日放量≥1.5 → 开盘价买、次日收盘卖"
+    "（期望+2.0~2.9%）。低开时——-1~-2% 小低开（上证50 +1%止盈观察级）；"
+    "≤-2% 大低开不接（跌穿-4%概率70%，等盘中企稳）；盘中触-3~-3.8% 且未破-4% "
+    "属个人规则有效区间（科创50/创业板）。"
+)
+
+
+def gap_playbook(gap: float, dist_low30: float | None, vol_ratio_prev: float | None,
+                 is_kc50: bool) -> dict:
+    """开盘缺口 → 行动卡。规则来自 2026-12-14 高开/低开全历史验证。"""
+    if gap >= 0.5:
+        if is_kc50:
+            return {
+                "action": "AVOID_CHASE",
+                "advice": "科创50 高开永不追（历史高走概率仅45%，近30日低点附近37%）",
+            }
+        if dist_low30 is not None and dist_low30 <= 5:
+            return {
+                "action": "WAIT_PULLBACK",
+                "advice": "高开但贴近30日低点：不追开盘，等回落（高走概率47~54%）",
+            }
+        if vol_ratio_prev is not None and vol_ratio_prev >= 1.5:
+            return {
+                "action": "OPEN_BUY",
+                "advice": "高开+脱离低点+前日放量≥1.5：开盘价买、次日收盘卖（历史期望+2.0~2.9%）",
+            }
+        return {"action": "WATCH", "advice": "高开但量能不足（前日量比<1.5）：观察不买"}
+    if gap >= -2.0 and gap <= -1.0:
+        return {
+            "action": "SMALL_GAP_DOWN",
+            "advice": "小低开(-1~-2%)：上证50 低开+1%止盈观察级（训练段集中，非全时段有效）",
+        }
+    if gap < -2.0:
+        return {
+            "action": "SKIP_BIG_GAP",
+            "advice": "大低开(≤-2%)：不接（跌穿-4%概率70%）；等盘中企稳，科创50/创业板"
+            "若盘中触-3~-3.8%且未破-4%再按个人规则卡评估",
+        }
+    return {"action": "NONE", "advice": "平开（-1%~+0.5%）：无缺口信号"}
+
+
+def index_context(bars) -> dict:
+    """从指数日线（截至前一日）计算距30日低点与前一日量比。"""
+    if bars is None or len(bars) < 25:
+        return {"dist_low30": None, "vol_ratio_prev": None}
+    low30 = float(bars["low"].astype(float).tail(30).min())
+    last_close = float(bars["close"].astype(float).iloc[-1])
+    vol_col = "amount" if "amount" in bars.columns else "volume"
+    v = bars[vol_col].astype(float)
+    vol_ratio_prev = float(v.iloc[-1] / v.iloc[-21:-1].mean()) if v.iloc[-21:-1].mean() else None
+    return {
+        "dist_low30": round((last_close / low30 - 1) * 100, 2) if low30 > 0 else None,
+        "vol_ratio_prev": round(vol_ratio_prev, 2) if vol_ratio_prev is not None else None,
+    }
 
 
 def parse_quote(lines: list[str]) -> dict[str, dict]:
@@ -136,13 +195,36 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str) ->
         "",
         f"> {RULE_TEXT}",
         "",
-        "## 市场开盘缺口",
+        "## 市场开盘缺口与决策卡",
         "",
-        "| 指数 | 今开缺口 | 现价涨跌 |",
-        "|---|---|---|",
+        f"> {GAP_PLAYBOOK_RULE}",
+        "",
+        "| 指数 | 今开缺口 | 距30日低点 | 前日量比 | 决策 |",
+        "|---|---|---|---|---|",
     ]
+    action_icon = {
+        "AVOID_CHASE": "🚫",
+        "WAIT_PULLBACK": "⏳",
+        "OPEN_BUY": "🟢",
+        "WATCH": "👀",
+        "SMALL_GAP_DOWN": "🟡",
+        "SKIP_BIG_GAP": "🚫",
+        "NONE": "⚪",
+    }
     for ix in indices:
-        lines.append(f"| {ix['name']} | {ix['gap']:+.2f}% | {ix['chg']:+.2f}% |")
+        d30 = ix.get("dist_low30")
+        vr = ix.get("vol_ratio_prev")
+        act = ix.get("action", "NONE")
+        lines.append(
+            f"| {ix['name']} | {ix['gap']:+.2f}% | "
+            f"{'—' if d30 is None else f'{d30:+.1f}%'} | "
+            f"{'—' if vr is None else f'{vr:.2f}'} | "
+            f"{action_icon.get(act, '')} {act} |"
+        )
+    lines += [""]
+    for ix in indices:
+        if ix.get("advice"):
+            lines.append(f"- **{ix['name']}**：{ix['advice']}")
     lines += ["", "## 持仓决策", ""]
     if not holdings:
         lines += ["无持仓记录（watchlist 里没有「实仓」条目，或未提供 holdings 文件）。", ""]
@@ -194,7 +276,16 @@ def main(argv: list[str] | None = None) -> int:
         if not q:
             continue
         g, _ = gap_pct(q, return_flag=True)
-        indices.append({"name": name, "gap": g, "chg": q["chg"]})
+        ctx = {"dist_low30": None, "vol_ratio_prev": None}
+        bars_path = _REPO_ROOT / "data" / "ashare" / "index_bars" / f"{sym}.csv"
+        if bars_path.exists():
+            try:
+                bars = pd.read_csv(bars_path, parse_dates=["date"]).sort_values("date")
+                ctx = index_context(bars)
+            except (ValueError, KeyError, OSError):
+                pass
+        pb = gap_playbook(g, ctx["dist_low30"], ctx["vol_ratio_prev"], is_kc50=(sym == "sh000688"))
+        indices.append({"name": name, "gap": g, "chg": q["chg"], **ctx, **pb})
 
     rows: list[dict] = []
     market_gap_up = any(ix["gap"] >= 1.0 for ix in indices)

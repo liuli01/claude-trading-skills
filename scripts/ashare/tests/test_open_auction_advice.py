@@ -119,3 +119,70 @@ def test_render_contains_holding_and_rule():
 def test_render_empty_holdings():
     md = oa.render_markdown([], [], "20261210")
     assert "无持仓" in md or "无" in md
+
+
+# ── 缺口决策卡（高开/低开研究体系落地）──────────────────────
+
+
+def test_playbook_kc50_gapup_never_chase():
+    # 科创50 高开任何档位都不追（历史高走概率 45%/近低 37%）
+    st = oa.gap_playbook(gap=0.8, dist_low30=20.0, vol_ratio_prev=1.6, is_kc50=True)
+    assert st["action"] == "AVOID_CHASE"
+
+
+def test_playbook_gapup_near_low_wait():
+    # 高开 + 距30日低≤5%：不追开盘，等回落（深证/创业板高走概率47~49%）
+    st = oa.gap_playbook(gap=0.8, dist_low30=3.0, vol_ratio_prev=1.2, is_kc50=False)
+    assert st["action"] == "WAIT_PULLBACK"
+
+
+def test_playbook_gapup_far_low_volume_open_buy():
+    # 高开 + 脱离低点 + 前日放量≥1.5：开盘买（历史期望+2.0~2.9%）
+    st = oa.gap_playbook(gap=0.8, dist_low30=18.0, vol_ratio_prev=1.6, is_kc50=False)
+    assert st["action"] == "OPEN_BUY"
+
+
+def test_playbook_gapup_far_low_no_volume_watch():
+    st = oa.gap_playbook(gap=0.8, dist_low30=18.0, vol_ratio_prev=1.0, is_kc50=False)
+    assert st["action"] == "WATCH"
+
+
+def test_playbook_small_gap_down():
+    # 小低开 -1~-2%：上证50 +1%止盈观察级
+    st = oa.gap_playbook(gap=-1.2, dist_low30=10.0, vol_ratio_prev=1.0, is_kc50=False)
+    assert st["action"] == "SMALL_GAP_DOWN"
+
+
+def test_playbook_big_gap_down_skip():
+    # 大低开 ≤-2%：不接（跌穿-4%概率70%）
+    st = oa.gap_playbook(gap=-2.5, dist_low30=10.0, vol_ratio_prev=1.0, is_kc50=False)
+    assert st["action"] == "SKIP_BIG_GAP"
+
+
+def test_playbook_flat():
+    st = oa.gap_playbook(gap=0.1, dist_low30=10.0, vol_ratio_prev=1.0, is_kc50=False)
+    assert st["action"] == "NONE"
+
+
+def test_index_context_from_bars():
+    # 从日线序列计算距30日低点与前一日量比
+    import pandas as pd
+
+    closes = [100.0 + i * 0.2 for i in range(40)]
+    lows = [c * 0.99 for c in closes]
+    vols = [1000.0] * 39 + [2000.0]
+    bars = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-01-01", periods=40, freq="D"),
+            "open": closes,
+            "close": closes,
+            "high": [c * 1.01 for c in closes],
+            "low": lows,
+            "amount": vols,
+        }
+    )
+    ctx = oa.index_context(bars)
+    assert ctx["dist_low30"] is not None
+    assert ctx["vol_ratio_prev"] is not None
+    # 末日成交量2000 / 前20日均值1000 = 2.0
+    assert abs(ctx["vol_ratio_prev"] - 2.0) < 0.1
