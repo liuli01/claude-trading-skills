@@ -63,12 +63,13 @@ def gap_playbook(gap: float, dist_low30: float | None, vol_ratio_prev: float | N
                 "action": "WAIT_PULLBACK",
                 "advice": "高开但贴近30日低点：不追开盘，等回落（高走概率47~54%）",
             }
-        if vol_ratio_prev is not None and vol_ratio_prev >= 1.5:
+        if vol_ratio_prev is not None and vol_ratio_prev >= 1.2:
             return {
                 "action": "OPEN_BUY",
-                "advice": "高开+脱离低点+前日放量≥1.5：开盘价买、次日收盘卖（历史期望+2.0~2.9%）",
+                "advice": "高开+脱离低点+前日量能处于高阶段(≥30日均1.2倍)："
+                "开盘价买、次日收盘卖（创业板60%/科创50 59%，均值+0.5~0.75%）",
             }
-        return {"action": "WATCH", "advice": "高开但量能不足（前日量比<1.5）：观察不买"}
+        return {"action": "WATCH", "advice": "高开但前日量能不足（<30日均1.2倍）：观察不买"}
     if gap >= -2.0 and gap <= -1.0:
         return {
             "action": "SMALL_GAP_DOWN",
@@ -91,7 +92,7 @@ def index_context(bars) -> dict:
     last_close = float(bars["close"].astype(float).iloc[-1])
     vol_col = "amount" if "amount" in bars.columns else "volume"
     v = bars[vol_col].astype(float)
-    vol_ratio_prev = float(v.iloc[-1] / v.iloc[-21:-1].mean()) if v.iloc[-21:-1].mean() else None
+    vol_ratio_prev = float(v.iloc[-1] / v.iloc[-31:-1].mean()) if v.iloc[-31:-1].mean() else None
     return {
         "dist_low30": round((last_close / low30 - 1) * 100, 2) if low30 > 0 else None,
         "vol_ratio_prev": round(vol_ratio_prev, 2) if vol_ratio_prev is not None else None,
