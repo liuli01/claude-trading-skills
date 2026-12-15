@@ -28,9 +28,9 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-market-gate\scripts\market_gate.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\screen_momentum.py --refresh-snapshot --bar-source tx --include-uncached --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-stockbee-signals\scripts\screen_stockbee.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
-%PY% skills\ashare-vcp\scripts\screen_vcp.py --bar-source tx --include-uncached --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-vcp\scripts\screen_vcp.py --bar-source tx --include-uncached --max-candidates 800 --output-dir reports\ >> "%LOG%" 2>&1
 %PY% skills\ashare-global-signal\scripts\global_signal.py --output-dir reports\ >> "%LOG%" 2>&1
-%PY% skills\ashare-breakout-planner\scripts\plan_breakouts.py --account %ACCOUNT% --risk-pct %RISK_PCT% --max-position-pct 20 --output-dir reports\ >> "%LOG%" 2>&1
+%PY% skills\ashare-breakout-planner\scripts\plan_breakouts.py --account %ACCOUNT% --risk-pct %RISK_PCT% --max-position-pct 20 --min-grade A --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\track_plans.py --bar-source tx --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\kc50_panic_watch.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\volume_regime_matrix.py --output-dir reports\ >> "%LOG%" 2>&1
@@ -44,6 +44,7 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% scripts\ashare\gap_forecast.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\gapdown_fade_watch.py --mode close --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\low_gap_watch.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\dip_next_open_watch.py --mode close --output-dir reports\ >> "%LOG%" 2>&1
 
 popd
 endlocal

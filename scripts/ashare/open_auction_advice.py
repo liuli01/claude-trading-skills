@@ -261,7 +261,37 @@ def load_holdings(watchlist_path: Path, holdings_file: Path | None) -> tuple[lis
     return holdings, "watchlist"
 
 
-def render_markdown(holdings: list[dict], indices: list[dict], date_str: str, proxies: dict | None = None) -> str:
+def load_pending_orders(reports_dir: Path, today: pd.Timestamp, lookback_days: int = 15) -> list[dict]:
+    """扫描近期计划 JSON，列出仍在有效期内的 buy-stop 挂单（勿撤清单）。"""
+    out: list[dict] = []
+    for f in sorted(reports_dir.glob("ashare_breakout_plans_*.json")):
+        try:
+            payload = json.loads(f.read_text(encoding="utf-8"))
+            plan_date = pd.Timestamp(datetime.strptime(str(payload["date"]), "%Y%m%d"))
+        except (ValueError, KeyError, json.JSONDecodeError):
+            continue
+        if (today - plan_date).days > lookback_days:
+            continue
+        for p in payload.get("plans", []):
+            valid = int(p.get("valid_days") or 10)
+            expiry = plan_date + pd.offsets.BDay(valid)
+            left = len(pd.bdate_range(today, expiry)) - 1 if expiry > today else 0
+            if left <= 0:
+                continue
+            out.append(
+                {
+                    "plan_date": str(plan_date.date()),
+                    "code": p["code"],
+                    "name": p["name"],
+                    "entry": p["entry"],
+                    "left": max(left, 0),
+                    "actionable": p.get("actionable"),
+                }
+            )
+    return out
+
+
+def render_markdown(holdings: list[dict], indices: list[dict], date_str: str, proxies: dict | None = None, pending: list[dict] | None = None) -> str:
     lines = [
         f"# 开盘竞价建议（{date_str}）",
         "",
@@ -319,6 +349,13 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str, pr
     for ix in indices:
         if ix.get("advice"):
             lines.append(f"- **{ix['name']}**：{ix['advice']}")
+    if pending:
+        lines += ["", "## 有效挂单清单（勿撤）", "", "| 计划日 | 代码 | 名称 | 挂单价 | 剩余有效期(交易日) | 状态 |",
+                  "|---|---|---|---|---|---|"]
+        for p in pending:
+            st = "可执行" if p.get("actionable") else ("观望" if p.get("actionable") is False else "外盘未知")
+            lines.append(f"| {p['plan_date']} | {p['code']} | {p['name']} | {p['entry']} | {p['left']} | {st} |")
+        lines += ["", "> 挂单在有效期内不要撤——未触发只是市场没给机会；撤单前检查：买点是否被跌破？外盘是否已变？", ""]
     lines += ["", "## 持仓决策", ""]
     if not holdings:
         lines += ["无持仓记录（watchlist 里没有「实仓」条目，或未提供 holdings 文件）。", ""]
@@ -419,7 +456,8 @@ def main(argv: list[str] | None = None) -> int:
     date_str = datetime.now().strftime("%Y%m%d")
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    md = render_markdown(rows, indices, date_str, proxies)
+    pending = load_pending_orders(_REPO_ROOT / "reports", pd.Timestamp.now().normalize())
+    md = render_markdown(rows, indices, date_str, proxies, pending)
     (out_dir / f"ashare_open_advice_{date_str}.md").write_text(md, encoding="utf-8")
     (out_dir / f"ashare_open_advice_{date_str}.json").write_text(
         json.dumps(

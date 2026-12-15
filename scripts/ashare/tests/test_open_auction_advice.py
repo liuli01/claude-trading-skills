@@ -149,6 +149,24 @@ def test_render_with_nasdaq_drag():
     assert "半导体" in md
 
 
+def test_load_pending_orders(tmp_path):
+    import json as _json
+    payload = {"date": "20261215", "plans": [
+        {"code": "601919", "name": "中远海控", "entry": 17.76, "valid_days": 10, "actionable": False}]}
+    (tmp_path / "ashare_breakout_plans_20261215.json").write_text(
+        _json.dumps(payload), encoding="utf-8")
+    import pandas as _pd
+    out = oa.load_pending_orders(tmp_path, _pd.Timestamp("2026-12-16"))
+    assert len(out) == 1 and out[0]["code"] == "601919" and out[0]["left"] > 0
+
+
+def test_render_with_pending_section():
+    pending = [{"plan_date": "2026-12-15", "code": "601919", "name": "中远海控",
+                "entry": 17.76, "left": 9, "actionable": False}]
+    md = oa.render_markdown([], [], "20261216", None, pending)
+    assert "有效挂单清单" in md and "勿撤" in md and "中远海控" in md
+
+
 def test_render_empty_holdings():
     md = oa.render_markdown([], [], "20261210")
     assert "无持仓" in md or "无" in md
