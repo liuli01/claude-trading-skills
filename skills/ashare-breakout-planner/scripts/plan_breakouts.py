@@ -67,12 +67,7 @@ def render_markdown(
         lines.append(f"> 市场闸门: {gate['level']}（新仓上限 {gate['position_cap_pct']}%）")
     if global_signal:
         lines.append(f"> 外盘信号: {global_signal}")
-        if global_signal == "SELL_BIAS":
-            lines.append(
-                "> ⚠️ 外盘 SELL_BIAS：计划**半仓可执行**（2026-12 验证：突破后5/10日质量"
-                "无系统性惩罚，硬否决降级为半仓；当日方向仍偏弱，勿追高）。"
-            )
-        elif global_signal != "RISK_ON":
+        if global_signal != "RISK_ON":
             lines.append(
                 "> ⚠️ 回测结论：VCP 买点以 RISK_ON 日为主执行窗（RISK_ON +0.43R～+0.57R），"
                 "当前外盘状态下今日计划**仅供观望**，不建议下单。"
@@ -159,9 +154,6 @@ def main(argv: list[str] | None = None) -> int:
     # actionable: True=可执行 / False=观望 / None=外盘未知
     actionable = None if gsig is None else (gsig == "RISK_ON")
     sell_bias = gsig == "SELL_BIAS"
-    if sell_bias:
-        # 2026-12 验证：外盘坏夜对突破后5/10日质量无系统性惩罚 → 硬否决降级为半仓
-        actionable = True
 
     grade_ok = {"A"} if args.min_grade == "A" else {"A", "B"}
     dist_ok = lambda d: d is not None and -2.0 <= d <= args.max_distance_pct  # noqa: E731
@@ -174,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         if not dist_ok(c.get("distance_to_pivot_pct")):
             continue
         industry = itag.classify(c["name"])
-        industry_factor = 0.5 if sell_bias else 1.0
+        industry_factor = 1.0
         plan = bp.plan_trade(
             pivot=float(c["pivot"]),
             final_depth_pct=c.get("final_depth_pct"),
@@ -187,8 +179,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         if sell_bias:
             plan["notes"].append(
-                "SELL_BIAS：外盘非 RISK_ON，风险预算减半（半仓执行；"
-                "突破质量验证无系统性惩罚，故降级而非否决）"
+                "SELL_BIAS：美股坏夜后突破5日均值-1.9~-2.3%/胜率34-37%（2022-2026多年度）"
+                "——仅供观望，不建议下单"
             )
         plans.append(
             {

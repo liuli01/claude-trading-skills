@@ -63,6 +63,7 @@ def industry_drag(nasdaq_pct: float) -> dict:
 
 
 def sell_bias_policy(industry: str) -> str:
-    """SELL_BIAS 日处理：一律半仓（2026-12 验证：突破质量无系统性惩罚，
-    「硬否决」降级为「降半仓」；行业拖累仅作当日方向参考，不作否决）。"""
-    return "half"
+    """SELL_BIAS 日处理：观望（veto）。2022-2026 多年度验证：坏夜后突破
+    5日均值 医药-2.19%/半导体-1.94%/其他-2.33%，胜率34~37%，三行业一致，
+    逐年为负（2024 年 -7.4~-7.9%）。“400天窗口无惩罚”结论系短窗口假象。"""
+    return "veto"
