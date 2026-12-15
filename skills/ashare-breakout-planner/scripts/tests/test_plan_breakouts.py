@@ -193,7 +193,8 @@ def _global_file(tmp_path: Path, signal: str) -> Path:
     return p
 
 
-def test_sell_bias_drops_semi_keeps_pharma(tmp_path):
+def test_sell_bias_half_position_all_industries(tmp_path):
+    # 2026-12 验证后：SELL_BIAS 由硬否决降级为半仓，全行业保留、可执行
     vcp = _vcp_with_industries(tmp_path)
     g = _global_file(tmp_path, "SELL_BIAS")
     out = tmp_path / "reports"
@@ -204,13 +205,11 @@ def test_sell_bias_drops_semi_keeps_pharma(tmp_path):
     d0 = __import__("datetime").datetime.now().strftime("%Y%m%d")
     payload = json.loads((out / f"ashare_breakout_plans_{d0}.json").read_text(encoding="utf-8"))
     names = [p["name"] for p in payload["plans"]]
-    assert "中芯国际" not in names          # 半导体作废
-    assert "科伦药业" in names and "中谷物流" in names
+    assert "中芯国际" in names and "科伦药业" in names and "中谷物流" in names
     for p in payload["plans"]:
-        assert p["actionable"] is False
-        assert p["industry"] in ("医药", "其他")
-        if p["name"] == "中谷物流":
-            assert "风险预算减半" in " ".join(p["notes"])
+        assert p["actionable"] is True            # 半仓可执行
+        assert "半仓" in " ".join(p["notes"])
+        assert p["industry"] in ("医药", "半导体", "其他")
 
 
 def test_sell_bias_halves_other_industry_shares(tmp_path):

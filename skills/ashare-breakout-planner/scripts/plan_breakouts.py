@@ -67,10 +67,15 @@ def render_markdown(
         lines.append(f"> 市场闸门: {gate['level']}（新仓上限 {gate['position_cap_pct']}%）")
     if global_signal:
         lines.append(f"> 外盘信号: {global_signal}")
-        if global_signal != "RISK_ON":
+        if global_signal == "SELL_BIAS":
             lines.append(
-                "> ⚠️ 回测结论：VCP 买点只在 RISK_ON 日执行买入（RISK_ON +0.43R～+0.57R，"
-                "其余状态为负）。今日计划**仅供观望**，不建议下单。"
+                "> ⚠️ 外盘 SELL_BIAS：计划**半仓可执行**（2026-12 验证：突破后5/10日质量"
+                "无系统性惩罚，硬否决降级为半仓；当日方向仍偏弱，勿追高）。"
+            )
+        elif global_signal != "RISK_ON":
+            lines.append(
+                "> ⚠️ 回测结论：VCP 买点以 RISK_ON 日为主执行窗（RISK_ON +0.43R～+0.57R），"
+                "当前外盘状态下今日计划**仅供观望**，不建议下单。"
             )
     elif global_signal is None:
         lines.append("> 外盘信号: 缺失（actionable 未知，请先运行 ashare-global-signal）")
@@ -154,6 +159,9 @@ def main(argv: list[str] | None = None) -> int:
     # actionable: True=可执行 / False=观望 / None=外盘未知
     actionable = None if gsig is None else (gsig == "RISK_ON")
     sell_bias = gsig == "SELL_BIAS"
+    if sell_bias:
+        # 2026-12 验证：外盘坏夜对突破后5/10日质量无系统性惩罚 → 硬否决降级为半仓
+        actionable = True
 
     grade_ok = {"A"} if args.min_grade == "A" else {"A", "B"}
     dist_ok = lambda d: d is not None and -2.0 <= d <= args.max_distance_pct  # noqa: E731
@@ -166,9 +174,7 @@ def main(argv: list[str] | None = None) -> int:
         if not dist_ok(c.get("distance_to_pivot_pct")):
             continue
         industry = itag.classify(c["name"])
-        if sell_bias and industry == "半导体":
-            continue  # SELL_BIAS 日半导体计划作废（纳指坏夜拖累最大）
-        industry_factor = 0.5 if (sell_bias and industry == "其他") else 1.0
+        industry_factor = 0.5 if sell_bias else 1.0
         plan = bp.plan_trade(
             pivot=float(c["pivot"]),
             final_depth_pct=c.get("final_depth_pct"),
@@ -180,14 +186,10 @@ def main(argv: list[str] | None = None) -> int:
             industry_factor=industry_factor,
         )
         if sell_bias:
-            if industry == "医药":
-                plan["notes"].append(
-                    "SELL_BIAS：医药外盘拖累最小（坏夜历史-0.51%），可关注但仍勿追高"
-                )
-            else:
-                plan["notes"].append(
-                    "SELL_BIAS：该行业外盘拖累较大（历史-0.80%），风险预算减半"
-                )
+            plan["notes"].append(
+                "SELL_BIAS：外盘非 RISK_ON，风险预算减半（半仓执行；"
+                "突破质量验证无系统性惩罚，故降级而非否决）"
+            )
         plans.append(
             {
                 "code": c["code"],

@@ -42,7 +42,7 @@ def test_industry_drag_flat():
     assert abs(d["医药"]) <= 0.35 and abs(d["半导体"]) <= 0.5
 
 
-def test_sell_bias_policy():
-    assert it.sell_bias_policy("半导体") == "drop"
-    assert it.sell_bias_policy("医药") == "watch"
+def test_sell_bias_policy_half_for_all():
+    assert it.sell_bias_policy("半导体") == "half"
+    assert it.sell_bias_policy("医药") == "half"
     assert it.sell_bias_policy("其他") == "half"

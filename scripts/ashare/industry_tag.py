@@ -63,5 +63,6 @@ def industry_drag(nasdaq_pct: float) -> dict:
 
 
 def sell_bias_policy(industry: str) -> str:
-    """SELL_BIAS 日的行业处理：半导体作废 / 医药观察 / 其他降半仓。"""
-    return {"半导体": "drop", "医药": "watch"}.get(industry, "half")
+    """SELL_BIAS 日处理：一律半仓（2026-12 验证：突破质量无系统性惩罚，
+    「硬否决」降级为「降半仓」；行业拖累仅作当日方向参考，不作否决）。"""
+    return "half"
