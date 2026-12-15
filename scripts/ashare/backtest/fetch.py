@@ -22,7 +22,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # scripts/ashare
 import data_layer as dl  # noqa: E402  BAR_RENAME / BAR_COLUMNS_EN / symbol_of
 from proxy_pool import env_proxy, get_proxy_pool, run_with_proxy_retry  # noqa: E402
 
-CACHE_DIR = Path(__file__).resolve().parents[3] / "data" / "ashare" / "backtest" / "hs300"
+import os
+
+CACHE_DIR = Path(
+    os.environ.get(
+        "ASHARE_BT_DIR",
+        str(Path(__file__).resolve().parents[3] / "data" / "ashare" / "backtest" / "hs300"),
+    )
+)
 BARS_DIR = CACHE_DIR / "bars"
 UNIVERSE_FILE = CACHE_DIR / "universe.csv"
 BENCHMARK_FILE = CACHE_DIR / "_benchmark.csv"
