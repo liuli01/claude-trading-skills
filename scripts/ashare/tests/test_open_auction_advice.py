@@ -140,6 +140,15 @@ def test_render_with_proxies():
     assert "A50" in md and "YINN" in md and "42%" in md
 
 
+def test_render_with_nasdaq_drag():
+    md = oa.render_markdown(
+        [], [], "20261215",
+        {"a50_pct": -0.6, "yinn_pct": -4.03, "yang_pct": 4.09, "nasdaq_pct": -1.2},
+    )
+    assert "行业拖累预估" in md
+    assert "半导体" in md
+
+
 def test_render_empty_holdings():
     md = oa.render_markdown([], [], "20261210")
     assert "无持仓" in md or "无" in md

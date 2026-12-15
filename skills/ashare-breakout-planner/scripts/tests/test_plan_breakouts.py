@@ -50,6 +50,7 @@ def test_plans_near_pivot_only(tmp_path):
             "--output-dir",
             str(out),
             "--no-gate",
+            "--no-global",
             "--account",
             "100000",
             "--risk-pct",
@@ -164,3 +165,72 @@ def test_global_missing_proceeds_with_unknown(tmp_path):
     payload = json.loads(next(out.glob("ashare_breakout_plans_*.json")).read_text(encoding="utf-8"))
     assert payload["global_signal"] is None
     assert payload["plans"][0]["actionable"] is None
+
+
+def _vcp_with_industries(tmp_path: Path) -> Path:
+    path = tmp_path / "vcp2.json"
+    path.write_text(
+        json.dumps(
+            {
+                "candidates": [
+                    {"code": "002422", "name": "科伦药业", "grade": "A", "total": 100,
+                     "pivot": 45.05, "final_depth_pct": 2.5, "distance_to_pivot_pct": 1.0},
+                    {"code": "688981", "name": "中芯国际", "grade": "A", "total": 100,
+                     "pivot": 50.0, "final_depth_pct": 3.0, "distance_to_pivot_pct": 1.0},
+                    {"code": "603565", "name": "中谷物流", "grade": "A", "total": 85,
+                     "pivot": 12.64, "final_depth_pct": 4.75, "distance_to_pivot_pct": 1.0},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def _global_file(tmp_path: Path, signal: str) -> Path:
+    p = tmp_path / f"global_{signal}.json"
+    p.write_text(json.dumps({"synthesized": {"signal": signal}}), encoding="utf-8")
+    return p
+
+
+def test_sell_bias_drops_semi_keeps_pharma(tmp_path):
+    vcp = _vcp_with_industries(tmp_path)
+    g = _global_file(tmp_path, "SELL_BIAS")
+    out = tmp_path / "reports"
+    rc = pb.main(["--vcp-file", str(vcp), "--output-dir", str(out), "--no-gate",
+                  "--global-file", str(g), "--account", "100000", "--risk-pct", "1.0",
+                  "--max-position-pct", "20"])
+    assert rc == 0
+    d0 = __import__("datetime").datetime.now().strftime("%Y%m%d")
+    payload = json.loads((out / f"ashare_breakout_plans_{d0}.json").read_text(encoding="utf-8"))
+    names = [p["name"] for p in payload["plans"]]
+    assert "中芯国际" not in names          # 半导体作废
+    assert "科伦药业" in names and "中谷物流" in names
+    for p in payload["plans"]:
+        assert p["actionable"] is False
+        assert p["industry"] in ("医药", "其他")
+        if p["name"] == "中谷物流":
+            assert "风险预算减半" in " ".join(p["notes"])
+
+
+def test_sell_bias_halves_other_industry_shares(tmp_path):
+    vcp = _vcp_with_industries(tmp_path)
+    out_riskon = tmp_path / "r1"
+    out_sell = tmp_path / "r2"
+    g_on = _global_file(tmp_path, "RISK_ON")
+    g_sell = _global_file(tmp_path, "SELL_BIAS")
+    import datetime as _dt
+    d = _dt.datetime.now().strftime("%Y%m%d")
+    pb.main(["--vcp-file", str(vcp), "--output-dir", str(out_riskon), "--no-gate",
+             "--global-file", str(g_on), "--account", "100000", "--risk-pct", "1.0",
+             "--max-position-pct", "20"])
+    pb.main(["--vcp-file", str(vcp), "--output-dir", str(out_sell), "--no-gate",
+             "--global-file", str(g_sell), "--account", "100000", "--risk-pct", "1.0",
+             "--max-position-pct", "20"])
+    a = json.loads((out_riskon / f"ashare_breakout_plans_{d}.json").read_text(encoding="utf-8"))
+    b = json.loads((out_sell / f"ashare_breakout_plans_{d}.json").read_text(encoding="utf-8"))
+    def shares(payload, name):
+        return next(p["shares"] for p in payload["plans"] if p["name"] == name)
+    s_on = shares(a, "中谷物流")
+    s_sell = shares(b, "中谷物流")
+    assert s_sell <= s_on and (s_sell == 0 or s_sell <= s_on // 2 + 100)

@@ -78,11 +78,12 @@ def plan_trade(
     turnover_wan: float | None = None,
     chase_cap_pct: float | None = DEFAULT_CHASE_CAP_PCT,
     amp_ratio: float | None = None,
+    industry_factor: float = 1.0,
 ) -> dict:
     sp = stop_pct(final_depth_pct if final_depth_pct else 5.0)
     # 波动率聚集缩放：高波动日降低风险预算（图谱：t=21~28）
     vol_scale = volatility_scaler(amp_ratio)
-    scaled_risk_pct = risk_pct * vol_scale
+    scaled_risk_pct = risk_pct * vol_scale * industry_factor
     # 参考止损：假设按 pivot 成交（此时 entry 锚定 = pivot 锚定，数值相同）
     stop = round(pivot * (1 - sp / 100), 2)
     risk_per_share = round(pivot - stop, 2)

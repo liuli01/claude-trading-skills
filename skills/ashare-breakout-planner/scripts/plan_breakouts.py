@@ -23,6 +23,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import breakout_plan as bp
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "ashare"))
+import industry_tag as itag
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_GATE = _REPO_ROOT / "data" / "ashare" / "market_gate.json"
 REPORTS_DIR = _REPO_ROOT / "reports"
@@ -77,15 +80,15 @@ def render_markdown(
         "一字涨停日不成交；开盘超买点 5% 放弃）。止损混合锚定 = max(买点×(1−止损%), 成交价×0.93)，"
         "表中止损为按买点成交的参考值。A股 T+1，购入当日不可卖出。",
         "",
-        "| 代码 | 名称 | 等级 | 买点 | 止损 | 止损% | 股数 | 市值 | 风险额 | 2R | 3R | 限制 |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| 代码 | 名称 | 行业 | 等级 | 买点 | 止损 | 止损% | 股数 | 市值 | 风险额 | 2R | 3R | 限制 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for p in plans:
         capped = {"risk_budget": "风险预算", "max_position": "仓位上限"}.get(
             p["capped_by"], p["capped_by"]
         )
         lines.append(
-            f"| {p['code']} | {p['name']} | {p['grade']} | {p['entry']} | {p['stop']} "
+            f"| {p['code']} | {p['name']} | {p.get('industry', '—')} | {p['grade']} | {p['entry']} | {p['stop']} "
             f"| {p['stop_pct']} | {p['shares']} | {p['position_value']} "
             f"| {p['risk_amount']} | {p['target_2r']} | {p['target_3r']} | {capped} |"
         )
@@ -150,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
             print("警告: 外盘信号缺失，计划 actionable 未知", file=sys.stderr)
     # actionable: True=可执行 / False=观望 / None=外盘未知
     actionable = None if gsig is None else (gsig == "RISK_ON")
+    sell_bias = gsig == "SELL_BIAS"
 
     grade_ok = {"A"} if args.min_grade == "A" else {"A", "B"}
     dist_ok = lambda d: d is not None and -2.0 <= d <= args.max_distance_pct  # noqa: E731
@@ -161,6 +165,10 @@ def main(argv: list[str] | None = None) -> int:
             continue  # 延伸过度：不设买点
         if not dist_ok(c.get("distance_to_pivot_pct")):
             continue
+        industry = itag.classify(c["name"])
+        if sell_bias and industry == "半导体":
+            continue  # SELL_BIAS 日半导体计划作废（纳指坏夜拖累最大）
+        industry_factor = 0.5 if (sell_bias and industry == "其他") else 1.0
         plan = bp.plan_trade(
             pivot=float(c["pivot"]),
             final_depth_pct=c.get("final_depth_pct"),
@@ -169,7 +177,17 @@ def main(argv: list[str] | None = None) -> int:
             max_position_pct=cap,
             chase_cap_pct=args.chase_cap_pct if args.chase_cap_pct > 0 else None,
             amp_ratio=index_amp,
+            industry_factor=industry_factor,
         )
+        if sell_bias:
+            if industry == "医药":
+                plan["notes"].append(
+                    "SELL_BIAS：医药外盘拖累最小（坏夜历史-0.51%），可关注但仍勿追高"
+                )
+            else:
+                plan["notes"].append(
+                    "SELL_BIAS：该行业外盘拖累较大（历史-0.80%），风险预算减半"
+                )
         plans.append(
             {
                 "code": c["code"],
@@ -177,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
                 "grade": c["grade"],
                 "vcp_total": c.get("total"),
                 "actionable": actionable,
+                "industry": industry,
                 **plan,
             }
         )

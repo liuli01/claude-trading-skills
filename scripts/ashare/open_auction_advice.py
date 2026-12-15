@@ -167,7 +167,23 @@ def parse_proxy(lines: list[str]) -> dict:
 def fetch_proxies() -> dict:
     req = urllib.request.Request(PROXY_URL, headers={"Referer": "https://finance.sina.com.cn"})
     raw = urllib.request.urlopen(req, timeout=10).read().decode("gbk", "replace")
-    return parse_proxy(raw.strip().split(";"))
+    out = parse_proxy(raw.strip().split(";"))
+    out["nasdaq_pct"] = fetch_nasdaq_overnight()
+    return out
+
+
+def fetch_nasdaq_overnight() -> float | None:
+    """纳指最近一个交易日涨跌（用于行业拖累预估）。"""
+    try:
+        import akshare as ak
+
+        df = ak.index_us_stock_sina(symbol=".IXIC")[["date", "close"]].tail(3)
+        closes = df["close"].astype(float).tolist()
+        if len(closes) >= 2 and closes[-2]:
+            return round((closes[-1] / closes[-2] - 1) * 100, 2)
+    except Exception:  # noqa: BLE001
+        return None
+    return None
 
 
 def proxy_expectation(yinn_pct: float | None) -> str:
@@ -289,6 +305,16 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str, pr
             f"｜**YANG（3倍做空）**：{proxies.get('yang_pct')}%",
             f"- 映射（2009-2026 回测）：{proxy_expectation(proxies.get('yinn_pct'))}",
         ]
+        if proxies.get("nasdaq_pct") is not None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import industry_tag as itag
+
+            d = itag.industry_drag(proxies["nasdaq_pct"])
+            lines.append(
+                f"- 纳指昨夜 {proxies['nasdaq_pct']:+.2f}% → 今日行业拖累预估："
+                f"医药 {d['医药']:+.2f}%｜半导体 {d['半导体']:+.2f}%｜其他 {d['其他']:+.2f}%"
+                "（半导体最敏感、医药最防御；SELL_BIAS 日半导体计划作废、其他风险减半）"
+            )
     lines += [""]
     for ix in indices:
         if ix.get("advice"):
