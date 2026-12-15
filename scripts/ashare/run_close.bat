@@ -45,6 +45,7 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% scripts\ashare\gapdown_fade_watch.py --mode close --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\low_gap_watch.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\dip_next_open_watch.py --mode close --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\momentum_state_watch.py --output-dir reports\ >> "%LOG%" 2>&1
 
 popd
 endlocal
