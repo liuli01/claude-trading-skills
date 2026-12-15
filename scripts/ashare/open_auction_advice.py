@@ -125,6 +125,60 @@ def parse_quote(lines: list[str]) -> dict[str, dict]:
     return out
 
 
+PROXY_URL = "https://hq.sinajs.cn/list=hf_CHA50CFD,gb_yinn,gb_yang"
+YINN_BUCKETS = [
+    (2.0, None, "YINN夜盘≥+2%：A股次日高开34%/平均缺口+0.15%/全日胜率58%"),
+    (0.5, 2.0, "YINN夜盘+0.5~2%：高开17%/缺口0.00%/全日胜率57%"),
+    (-0.5, 0.5, "YINN夜盘±0.5%：高开15%/缺口-0.02%/全日胜率54%"),
+    (-2.0, -0.5, "YINN夜盘-0.5~-2%：高开11%/缺口-0.11%/全日胜率51%"),
+    (-4.0, -2.0, "YINN夜盘-2~-4%：高开7%/缺口-0.37%/全日胜率45%"),
+    (None, -4.0, "YINN夜盘≤-4%：高开5%/缺口-0.54%/全日胜率42%"),
+]
+
+
+def parse_proxy(lines: list[str]) -> dict:
+    """解析新浪外盘：A50期货(hf_CHA50CFD)、YINN、YANG。"""
+    out = {"a50_pct": None, "yinn_pct": None, "yang_pct": None}
+    for raw in lines:
+        if "=" not in raw:
+            continue
+        head, payload = raw.split("=", 1)
+        fields = payload.strip().strip('";').split(",")
+        if "CHA50CFD" in head:
+            try:
+                price, prev = float(fields[0]), float(fields[8])
+                if prev > 0:
+                    out["a50_pct"] = round((price / prev - 1) * 100, 2)
+            except (ValueError, IndexError):
+                pass
+        elif "gb_yinn" in head:
+            try:
+                out["yinn_pct"] = float(fields[2])
+            except (ValueError, IndexError):
+                pass
+        elif "gb_yang" in head:
+            try:
+                out["yang_pct"] = float(fields[2])
+            except (ValueError, IndexError):
+                pass
+    return out
+
+
+def fetch_proxies() -> dict:
+    req = urllib.request.Request(PROXY_URL, headers={"Referer": "https://finance.sina.com.cn"})
+    raw = urllib.request.urlopen(req, timeout=10).read().decode("gbk", "replace")
+    return parse_proxy(raw.strip().split(";"))
+
+
+def proxy_expectation(yinn_pct: float | None) -> str:
+    if yinn_pct is None:
+        return "YINN 数据缺失"
+    for lo, hi, text in YINN_BUCKETS:
+        if (lo is None or yinn_pct >= lo) and (hi is None or yinn_pct < hi):
+            return text
+    return ""
+
+
 def fetch_quotes(symbols: list[str]) -> dict[str, dict]:
     if not symbols:
         return {}
@@ -191,7 +245,7 @@ def load_holdings(watchlist_path: Path, holdings_file: Path | None) -> tuple[lis
     return holdings, "watchlist"
 
 
-def render_markdown(holdings: list[dict], indices: list[dict], date_str: str) -> str:
+def render_markdown(holdings: list[dict], indices: list[dict], date_str: str, proxies: dict | None = None) -> str:
     lines = [
         f"# 开盘竞价建议（{date_str}）",
         "",
@@ -225,6 +279,16 @@ def render_markdown(holdings: list[dict], indices: list[dict], date_str: str) ->
             f"{'—' if vr is None else f'{vr:.2f}'} | "
             f"{action_icon.get(act, '')} {act} |"
         )
+    if proxies:
+        lines += [
+            "",
+            "## 外盘中国资产（隔夜外资情绪）",
+            "",
+            f"- **A50期货夜盘**：{proxies.get('a50_pct') if proxies.get('a50_pct') is not None else '—'}%"
+            f"｜**YINN（3倍做多）**：{proxies.get('yinn_pct')}%"
+            f"｜**YANG（3倍做空）**：{proxies.get('yang_pct')}%",
+            f"- 映射（2009-2026 回测）：{proxy_expectation(proxies.get('yinn_pct'))}",
+        ]
     lines += [""]
     for ix in indices:
         if ix.get("advice"):
@@ -321,14 +385,19 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
 
+    proxies = None
+    try:
+        proxies = fetch_proxies()
+    except Exception as exc:  # noqa: BLE001
+        print(f"警告: 外盘中国资产获取失败（{str(exc)[:50]}）", file=sys.stderr)
     date_str = datetime.now().strftime("%Y%m%d")
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    md = render_markdown(rows, indices, date_str)
+    md = render_markdown(rows, indices, date_str, proxies)
     (out_dir / f"ashare_open_advice_{date_str}.md").write_text(md, encoding="utf-8")
     (out_dir / f"ashare_open_advice_{date_str}.json").write_text(
         json.dumps(
-            {"date": date_str, "source": source, "indices": indices, "holdings": rows},
+            {"date": date_str, "source": source, "indices": indices, "holdings": rows, "proxies": proxies},
             ensure_ascii=False, indent=2,
         )
         + "\n",

@@ -116,6 +116,30 @@ def test_render_contains_holding_and_rule():
     assert "高开" in md
 
 
+def test_parse_proxy_lines():
+    lines = [
+        'var hq_str_hf_CHA50CFD="12589.640,,12590.000,12591.000,12665.000,12574.000,09:18:52,12666.000,12665.000,947571,3,3,2026-12-15,富时中国A50期货,60460"',
+        'var hq_str_gb_yinn="三倍做多富时中国ETF,18.1000,-4.03,2026-12-15 09:15:17,-0.7600,18.8200,18.8500,18.0650,50.9550,17.2000"',
+        'var hq_str_gb_yang="三倍做空富时中国ETF-Direxion,41.4900,4.09,2026-12-15 09:15:15,1.6300,39.9800,41.5600,39.9000"',
+    ]
+    out = oa.parse_proxy(lines)
+    assert abs(out["a50_pct"] - (-0.6)) < 0.1
+    assert out["yinn_pct"] == -4.03
+    assert out["yang_pct"] == 4.09
+
+
+def test_proxy_expectation_buckets():
+    assert "34%" in oa.proxy_expectation(2.5)
+    assert "42%" in oa.proxy_expectation(-4.5)
+    assert "54%" in oa.proxy_expectation(0.0)
+    assert oa.proxy_expectation(None) != ""
+
+
+def test_render_with_proxies():
+    md = oa.render_markdown([], [], "20261215", {"a50_pct": -0.6, "yinn_pct": -4.03, "yang_pct": 4.09})
+    assert "A50" in md and "YINN" in md and "42%" in md
+
+
 def test_render_empty_holdings():
     md = oa.render_markdown([], [], "20261210")
     assert "无持仓" in md or "无" in md
