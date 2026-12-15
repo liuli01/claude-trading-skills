@@ -24,6 +24,7 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-global-signal\scripts\global_signal.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\open_auction_advice.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\close_forecast.py --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\gapdown_fade_watch.py --mode preview --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\watch_positions.py >> "%LOG%" 2>&1
 
 popd
