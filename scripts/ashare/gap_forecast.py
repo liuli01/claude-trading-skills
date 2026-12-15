@@ -47,6 +47,33 @@ INDICES = [
 ]
 MIN_CELL = 30
 
+def fetch_proxies() -> dict:
+    """A50期货/YINN/YANG 快照（新浪免费接口）。"""
+    import urllib.request
+
+    url = "https://hq.sinajs.cn/list=hf_CHA50CFD,gb_yinn,gb_yang"
+    req = urllib.request.Request(url, headers={"Referer": "https://finance.sina.com.cn"})
+    raw = urllib.request.urlopen(req, timeout=10).read().decode("gbk", "replace")
+    out: dict = {"a50_pct": None, "yinn_pct": None, "yang_pct": None}
+    for line in raw.strip().split(";"):
+        if "=" not in line:
+            continue
+        head, payload = line.split("=", 1)
+        fields = payload.strip().strip('";').split(",")
+        try:
+            if "CHA50CFD" in head:
+                price, prev = float(fields[0]), float(fields[8])
+                if prev > 0:
+                    out["a50_pct"] = round((price / prev - 1) * 100, 2)
+            elif "gb_yinn" in head:
+                out["yinn_pct"] = float(fields[2])
+            elif "gb_yang" in head:
+                out["yang_pct"] = float(fields[2])
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
 def ensure_bars(path: Path, sym: str) -> pd.DataFrame:
     """读取日线；缺失或超过3天未更新时用腾讯源刷新（深证成指不在闸门刷新范围内）。"""
     need = not path.exists()
@@ -186,7 +213,7 @@ def forecast(bars: pd.DataFrame) -> dict:
     }
 
 
-def render_markdown(results: dict[str, dict], date_str: str) -> str:
+def render_markdown(results: dict[str, dict], date_str: str, proxies: dict | None = None) -> str:
     lines = [
         f"# 明日开盘缺口概率（{date_str} 收盘后）",
         "",
@@ -194,6 +221,15 @@ def render_markdown(results: dict[str, dict], date_str: str) -> str:
         "输出次日开盘缺口 7 档概率。历史频率非保证，仅作开盘准备参考。",
         "",
     ]
+    if proxies:
+        lines += [
+            f"> 外盘中国资产快照（{datetime.now():%H:%M}）：A50期货 "
+            f"{proxies.get('a50_pct') if proxies.get('a50_pct') is not None else '—'}%"
+            f"｜YINN {proxies.get('yinn_pct') if proxies.get('yinn_pct') is not None else '—'}%"
+            f"｜YANG {proxies.get('yang_pct') if proxies.get('yang_pct') is not None else '—'}%"
+            "（此刻为收盘同步值，无隔夜信息；YINN隔夜映射与更完整的调整在明晨 09:26 盘前卡更新）",
+            "",
+        ]
     for name, r in results.items():
         st = r.get("state", {})
         lines += [
@@ -238,7 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     date_str = datetime.now().strftime("%Y%m%d")
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    md = render_markdown(results, date_str)
+    proxies = None
+    try:
+        proxies = fetch_proxies()
+    except Exception as exc:  # noqa: BLE001
+        print(f"警告: 外盘中国资产获取失败（{str(exc)[:50]}）", file=sys.stderr)
+    md = render_markdown(results, date_str, proxies)
     (out_dir / f"ashare_gap_forecast_{date_str}.md").write_text(md, encoding="utf-8")
     (out_dir / f"ashare_gap_forecast_{date_str}.json").write_text(
         json.dumps({"date": date_str, "indices": results}, ensure_ascii=False, indent=2) + "\n",

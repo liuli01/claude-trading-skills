@@ -72,6 +72,18 @@ def test_hierarchical_fallback_small_sample():
     assert out["fallback"] in ("base", "amp", "amp+dist")
 
 
+def test_render_with_proxies():
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import gap_forecast as _gf
+
+    bars = _bars()
+    out = _gf.forecast(bars)
+    md = _gf.render_markdown({"上证指数": out}, "20261215", {"a50_pct": -0.6, "yinn_pct": -4.0, "yang_pct": 4.1})
+    assert "A50" in md and "YINN" in md
+    assert "09:26" in md
+
+
 def test_render_contains_table_and_date():
     bars = _bars()
     out = gf.forecast(bars)
