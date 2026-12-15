@@ -28,23 +28,27 @@ import pandas as pd
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-SYMBOL = "sh000001"
-NAME = "上证指数"
-DROP_TH = -3.0
+# (symbol, name, drop_th, level, note)
+INDICES = [
+    ("sh000001", "上证指数", -3.0, "可执行", "上证357次/57%/+0.69%/t=2.57；买510300/510050"),
+    ("sz399006", "创业板指", -3.0, "观察级", "创业板108次/56%/+0.55%/t=1.58（-4%档更强：55次/60%/+1.06%/t=1.86）；买159915"),
+    # 科创50同规则各阈值均为负（-2~-4%：-0.41~-0.05%），不纳入
+]
 
 RULE_TEXT = (
-    "规则（上证36年验证357次）：上证跌≥3% + 次日低开 → 次日开盘买 "
-    "510050/510300，再下一交易日收盘卖。胜率57%、均值+0.69%、t=2.57。"
-    "约10次/年，与 RISK_ON/VCP 无关，独立执行；观察哨仅提示。"
+    "规则：指数跌≥3% + 次日低开 → 次日开盘买对应ETF（上证:510300/510050，"
+    "创业板:159915），再下一交易日收盘卖。上证可执行级（357次/57%/+0.69%/t=2.57）；"
+    "创业板观察级（108次/56%/+0.55%/t=1.58）；科创50同规则为负，不适用。"
+    "与 RISK_ON/VCP 无关，独立执行；观察哨仅提示。"
 )
 
 
-def evaluate_close(df: pd.DataFrame) -> dict:
+def evaluate_close(df: pd.DataFrame, drop_th: float = -3.0) -> dict:
     df = df.sort_values("date").reset_index(drop=True)
     if len(df) < 3:
         return {"state": "QUIET", "note": "数据不足"}
     day_pct = (df["close"].astype(float).iloc[-1] / df["close"].astype(float).iloc[-2] - 1) * 100
-    if day_pct <= DROP_TH:
+    if day_pct <= drop_th:
         return {
             "state": "WATCH_TOMORROW",
             "day_pct": round(day_pct, 2),
@@ -53,13 +57,13 @@ def evaluate_close(df: pd.DataFrame) -> dict:
     return {"state": "QUIET", "day_pct": round(day_pct, 2)}
 
 
-def evaluate_preview(df: pd.DataFrame, today_gap: float) -> dict:
+def evaluate_preview(df: pd.DataFrame, today_gap: float, drop_th: float = -3.0) -> dict:
     df = df.sort_values("date").reset_index(drop=True)
     if len(df) < 3:
         return {"state": "QUIET", "note": "数据不足"}
     # bars 末根为昨日
     day_pct = (df["close"].astype(float).iloc[-1] / df["close"].astype(float).iloc[-2] - 1) * 100
-    if day_pct <= DROP_TH and today_gap < 0:
+    if day_pct <= drop_th and today_gap < 0:
         return {
             "state": "TRIGGERED",
             "day_pct": round(day_pct, 2),
@@ -112,20 +116,20 @@ def main(argv: list[str] | None = None) -> int:
         except (AttributeError, ValueError):
             pass
 
-    p = Path(args.bars_dir) / f"{SYMBOL}.csv"
-    if not p.exists():
-        print(f"警告: 缺 {p}", file=sys.stderr)
-        return 0
-    bars = pd.read_csv(p, parse_dates=["date"])
-    if args.mode == "close":
-        st = evaluate_close(bars)
-    else:
-        gap = args.today_gap if args.today_gap is not None else fetch_gap(SYMBOL)
-        if gap is None:
-            st = {"state": "QUIET", "note": "缺口获取失败"}
+    results: dict = {}
+    for sym, name, drop_th, level, note in INDICES:
+        p = Path(args.bars_dir) / f"{sym}.csv"
+        if not p.exists():
+            continue
+        bars = pd.read_csv(p, parse_dates=["date"])
+        if args.mode == "close":
+            st = evaluate_close(bars, drop_th)
         else:
-            st = evaluate_preview(bars, gap)
-    results = {NAME: st}
+            gap = args.today_gap if args.today_gap is not None else fetch_gap(sym)
+            st = {"state": "QUIET", "note": "缺口获取失败"} if gap is None else evaluate_preview(bars, gap, drop_th)
+        st["level"] = level
+        st["note_stats"] = note
+        results[f"{name}（{level}）"] = st
 
     date_str = datetime.now().strftime("%Y%m%d")
     out_dir = Path(args.output_dir)
