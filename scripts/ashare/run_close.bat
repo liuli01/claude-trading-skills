@@ -43,6 +43,7 @@ echo ==== %date% %time% ==== >> "%LOG%"
 %PY% skills\ashare-market-top-detector\scripts\detect_market_top.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\gap_forecast.py --output-dir reports\ >> "%LOG%" 2>&1
 %PY% scripts\ashare\gapdown_fade_watch.py --mode close --output-dir reports\ >> "%LOG%" 2>&1
+%PY% scripts\ashare\low_gap_watch.py --output-dir reports\ >> "%LOG%" 2>&1
 
 popd
 endlocal
